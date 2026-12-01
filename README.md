@@ -22,3 +22,4 @@
   - JaggedStone: Magic Spell SFX (기 모으기, 주문)
 - 그림(탑, 수호자, 이야기, 지팡이): Canva로 직접 만든 그림
 - 결계 지도 그림: 선생님이 Gemini(나노바나나)로 만든 그림 → `assets/ui/worldmap.webp`
+- 교장 선생님 공격 장면, 까막눈 마법사 2·3단계 변신 그림: 선생님이 Gemini(나노바나나)로 만든 그림

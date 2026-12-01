@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011822';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011822';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011822';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011822';
+import { HANJA, TOWERS } from './data.js?v=12011850';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011850';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011850';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011850';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -175,7 +175,7 @@ function renderTitle() {
   };
 }
 async function enterGame() {
-  if (progress.seenIntro !== 3) { app.innerHTML = ''; await storyPlayer(PROLOGUE, { name: profile.nickname }); progress.seenIntro = 3; save(); }   // 3: 결계탑 + 교장 선생님 부상
+  if (progress.seenIntro !== 4) { app.innerHTML = ''; await storyPlayer(PROLOGUE, { name: profile.nickname }); progress.seenIntro = 4; save(); }   // 4: 교장 선생님 공격 장면 그림
   renderMap();
 }
 
@@ -860,6 +860,7 @@ function banner(field, text, cls, ms = 1300) {
 }
 function stageBoss(t, s) {
   const T = TW(t), g = groupOf(t), words = wordsOf(t), FIN = t === 8;
+  if (FIN) ['boss8b', 'boss8c'].forEach(n => { const im = new Image(); im.src = `assets/ui/${n}.webp`; });   // 변신 그림 미리 불러오기
   const HPMAX = FIN ? 30 : 20, HMAX = FIN ? 5 : 3; let hp = HPMAX, hearts = HMAX, phase = 1, combo = 0, best = 0, gained = 0, alive = true, fever = 0, enraged = false, timer = null, raf = 0;
   cleanup.push(() => { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); document.querySelectorAll('.cine').forEach(x => x.remove()); });
   const weighted = () => { const pool = []; g.forEach(h => { const w = 1 + Math.min(4, progress.wrong[h.c] || 0); for (let k = 0; k < w; k++) pool.push(h); }); return pool[Math.floor(Math.random() * pool.length)]; };
@@ -940,6 +941,7 @@ function stageBoss(t, s) {
     const [bx, by] = centerOf(boss);
     const dc = darkCircle(bx, by); play('roar'); quake(battle, .8); impactFrame('red');
     boss.classList.remove('ph2', 'ph3'); boss.classList.add('ph' + n);
+    boss.style.backgroundImage = `url(assets/ui/boss8${n === 2 ? 'b' : 'c'}.webp)`;   // 변신 그림
     spriteBurst(bx, by, { n: 30, colors: ['#8a5cff', '#2a1838', '#c58cff', '#000000'], tex: ['twirl_02', 'spark_02', 'scorch_02'], speed: 1.8 });
     const say = document.createElement('div'); say.className = 'bosssay villain'; say.textContent = lines[0]; bf.appendChild(say);
     await sleep(1600); say.remove(); dc.out();

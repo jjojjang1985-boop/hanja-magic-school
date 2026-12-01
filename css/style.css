@@ -491,8 +491,8 @@ svg.mcl.rune{-webkit-mask:none;mask:none;inset:4%;width:92%;height:92%;animation
 .stage.fin{grid-column:span 3;background:linear-gradient(135deg,#5b2ea8,#2a1838);border-color:#c58cff;color:#fff}
 .stage.fin2{grid-column:span 2}
 .path.final.on{background:repeating-linear-gradient(#8a5cff99 0 6px,transparent 6px 12px)}
-.boss2.ph2{box-shadow:0 0 0 6px #8a5cff,0 0 70px 14px #8a5cffaa;filter:saturate(1.3) contrast(1.1);animation:hover 1.6s ease-in-out infinite}
-.boss2.ph3{box-shadow:0 0 0 7px #ff3b8a,0 0 90px 20px #5b0a8acc;filter:saturate(1.6) contrast(1.25) hue-rotate(-15deg);animation:hover .9s ease-in-out infinite,rage .25s infinite}
+.boss2.ph2{box-shadow:0 0 0 6px #8a5cff,0 0 70px 14px #8a5cffaa;animation:hover 1.6s ease-in-out infinite}
+.boss2.ph3{box-shadow:0 0 0 7px #ff3b8a,0 0 90px 20px #5b0a8acc;animation:hover .9s ease-in-out infinite,rage .25s infinite}
 .bosssay.villain{background:#2a1838;color:#f3e8ff;box-shadow:0 0 0 3px #8a5cff,0 8px 24px #000a}
 .bosssay.hint{background:#fff3d6;color:#5a3a06;box-shadow:0 0 0 3px #f2c14e,0 8px 24px #000a}
 .bosssay.hint::before{content:"🔎 단서  ";font-weight:900}
