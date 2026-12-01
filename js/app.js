@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12012320';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12012320';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12012320';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12012320';
+import { HANJA, TOWERS } from './data.js?v=12020748';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12020748';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12020748';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12020748';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -38,6 +38,8 @@ let progress = null;
 const progKey = () => profile ? `progress-${profile.classCode || 'solo'}-${profile.number}` : 'progress-none';
 function loadProgress() {
   progress = Object.assign({ xp: 0, cards: [], shiny: [], stars: {}, wrong: {}, towerCleared: 0 }, store.get(progKey(), {}));
+  // 명예의 전당이 생기기 전에 이미 최종 결전을 깬 학생도 기록해요
+  if (progress.towerCleared >= 8 && !progress.hall) progress.hall = { xp: progress.xp, tier: TIERS[tierOf(progress.xp)].name, clears: 1, at: Date.now() };
 }
 function save() {
   store.set(progKey(), progress);
@@ -186,6 +188,7 @@ function renderTitle() {
   };
 }
 async function enterGame() {
+  if (progress.hall) save();
   if (progress.seenIntro !== 4) { app.innerHTML = ''; await storyPlayer(PROLOGUE, { name: profile.nickname }); progress.seenIntro = 4; save(); }   // 4: 교장 선생님 공격 장면 그림
   renderMap();
 }
@@ -476,7 +479,9 @@ function screenCrack() {
 let unwatchHall = null, hallRows = [];
 function drawHall() {
   const ol = $('#hallList'); if (!ol) return;
-  const rows = profile.classCode ? hallRows.filter(r => r.hall) : (progress.hall ? [{ id: 'me', nickname: profile.nickname, hall: progress.hall }] : []);
+  let rows = profile.classCode ? hallRows.filter(r => r.hall) : [];
+  const uid0 = myUid();
+  if (progress.hall && !rows.some(r => r.id === uid0)) rows = [...rows, { id: 'me', nickname: profile.nickname, hall: progress.hall }].sort((a, b) => b.hall.xp - a.hall.xp);
   if (!rows.length) return;
   const uid = myUid(); ol.innerHTML = '';
   rows.forEach((r, i) => {
