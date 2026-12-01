@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011738';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011738';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011738';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011738';
+import { HANJA, TOWERS } from './data.js?v=12011800';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011800';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011800';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011800';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -28,7 +28,7 @@ const STAGES = [
   { n: 2, name: '정령 잡기', icon: '🫧', how: '위에 뜬 주문(훈음)을 보고, 돌아다니는 한자 정령 중 맞는 정령을 눌러 잡아요. 다른 정령을 누르면 하트가 줄어요!' },
   { n: 3, name: '마법진 그리기', icon: '✍️', how: '획순에 맞게 한 획씩 써서 마법진을 완성해요. 틀리면 깜빡이는 획을 따라 써요.' },
   { n: 4, name: '합체 마법', icon: '✨', how: '낱말의 빈칸에 들어갈 한자 카드를 순서대로 눌러 합체 마법을 완성해요.' },
-  { n: 5, name: '탑의 수호자', icon: '🐉', how: '수호자와 주문 대결! 맞히면 공격, 틀리면 하트가 줄어요.' },
+  { n: 5, name: '부하 대장 대결', icon: '🐉', how: '탑을 차지한 부하 대장과 주문 대결! 맞히면 마법 공격, 틀리면 하트가 줄어요.' },
 ];
 const rankName = xp => TIERS[tierOf(xp)].name;
 
@@ -175,7 +175,7 @@ function renderTitle() {
   };
 }
 async function enterGame() {
-  if (!progress.seenIntro) { app.innerHTML = ''; await storyPlayer(PROLOGUE, { name: profile.nickname }); progress.seenIntro = true; save(); }
+  if (progress.seenIntro !== 2) { app.innerHTML = ''; await storyPlayer(PROLOGUE, { name: profile.nickname }); progress.seenIntro = 2; save(); }   // 2: 결계탑 이야기
   renderMap();
 }
 
@@ -189,6 +189,7 @@ function renderMap() {
   app.innerHTML = `
   <section class="mapwrap">
     <div class="towers">
+      ${barrierBar()}
       ${TOWERS.map(t => {
         const g = groupOf(t.id), open = towerOpen(t.id);
         return `${t.id > 1 ? `<div class="path${open ? ' on' : ''}" id="path${t.id}"><i></i></div>` : ''}<article class="tower${open ? '' : ' locked'}${progress.justUnlocked === t.id ? ' sealed' : ''}" id="tw${t.id}" style="border-color:${open ? t.color + '88' : ''}">
@@ -225,6 +226,13 @@ function renderMap() {
   startRanking();
   if (progress.justUnlocked) unlockSequence(progress.justUnlocked);
 }
+function barrierCount(extra = 0) { let n = 0; for (let k = 1; k <= 7; k++) if ((progress.stars[`${k}-5`] || 0) > 0 || k === extra) n++; return n; }
+function barrierBar() {
+  const n = barrierCount(), full = progress.towerCleared >= 8;
+  return `<div class="barrier${full ? ' full' : ''}"><b>🛡️ ${full ? '결계 완전 복구!' : `학교 결계 ${n} / 7`}</b>
+    <div class="bseg">${TOWERS.map(t => `<i class="${(progress.stars[`${t.id}-5`] || 0) > 0 ? 'on' : ''}" style="--c:${t.color}" title="${esc(t.name)}"></i>`).join('')}</div>
+    <small>${full ? '일곱 마법진이 이어져 천자관을 지키고 있어요.' : '부하 대장을 물리치면 그 탑의 마법진이 다시 켜져요.'}</small></div>`;
+}
 function finalCard() {
   const open = towerOpen(8), st = progress.stars['8-5'] || 0, done = progress.towerCleared >= 8;
   return `<div class="path final${open ? ' on' : ''}" id="path8"><i></i></div>
@@ -256,7 +264,7 @@ function towerIntro(t) {
     const T = TOWERS[t - 1], S = TOWER_STORY[t], g = groupOf(t);
     const d = document.createElement('div'); d.className = 'tale';
     d.innerHTML = `<div class="talecard" style="--bg:url(${AU(`assets/ui/tower${t}.webp`)});--tc:${T.color}">
-      <div class="taletop"><small>${t}번째 탑</small><h2>${esc(T.name)}</h2><div class="talechars">${g.map(h => `<span>${h.c}</span>`).join('')}</div></div>
+      <div class="taletop"><small>${t}번째 결계탑</small><h2>${esc(T.name)}</h2><div class="talechars">${g.map(h => `<span>${h.c}</span>`).join('')}</div></div>
       <p class="taletext"></p>
       <div class="taleboss"><div class="tbimg" style="background-image:url(assets/ui/boss${t}.webp)"></div><div class="tbsay"><b>${esc(T.boss)}</b><span>“${esc(S.boss)}”</span></div></div>
       <ol class="talesteps">${STAGES.map(x => `<li><b>${x.icon}</b>${esc(x.name)}</li>`).join('')}</ol>
@@ -387,7 +395,7 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
   save(); flushNow();
   if (stars > 0) { sfx.win(); burst(innerWidth / 2, innerHeight / 3, 90); }
   const next = s < 5 ? [t, s + 1] : t < 7 ? [t + 1, 0] : null;
-  const msg = stars === 0 ? '아쉬워요! 다시 도전하면 할 수 있어요.' : s === 5 ? (t < 7 ? `수호자를 물리쳤어요! ${esc(TOWERS[t].name)}이 열렸어요!` : t === 7 ? '일곱 탑을 모두 되찾았어요! 그런데… 하늘이 점점 어두워져요!' : '까막눈 마법사를 물리치고 천자관을 구했어요! 👑') : '잘했어요! 다음 단계가 열렸어요.';
+  const msg = stars === 0 ? '아쉬워요! 다시 도전하면 할 수 있어요.' : s === 5 ? (t < 7 ? `대장을 물리치고 탑을 되찾았어요! ${esc(TOWERS[t].name)}이 열렸어요!` : t === 7 ? '일곱 탑을 모두 되찾았어요! 그런데… 하늘이 점점 어두워져요!' : '까막눈 마법사를 물리치고 천자관을 구했어요! 👑') : '잘했어요! 다음 단계가 열렸어요.';
   app.innerHTML = `<section class="result panel">
     <h2 style="font-size:30px;color:var(--gold2)">${stars ? '마법 성공!' : '마력 부족…'}</h2>
     <div class="stars">${[1, 2, 3].map(i => `<span>${i <= stars ? '★' : '☆'}</span>`).join('')}</div>
@@ -765,7 +773,7 @@ function stageFuse(t, s) {
   next();
 }
 
-/* ---------- ⑤ 탑의 수호자 ---------- */
+/* ---------- ⑤ 부하 대장 대결 ---------- */
 // 두 점 사이를 날아가는 마법탄 (field 기준 좌표)
 function projectile(field, x0, y0, x1, y1, pal, ms = 320, size = 44) {
   return new Promise(res => {
@@ -843,7 +851,7 @@ function stageBoss(t, s) {
     boss.style.visibility = 'hidden';
     const c = document.createElement('div'); c.className = 'cine';
     c.innerHTML = `<div class="cbg"></div><div class="csil" style="background-image:url(assets/ui/boss${t}.webp)"></div>
-      <div class="ctext"><small>${FIN ? '회오리바람을 일으킨 범인' : `${esc(T.name)}의 수호자`}</small><b>${esc(T.boss)}</b></div>
+      <div class="ctext"><small>${FIN ? '회오리바람을 일으킨 범인' : `나쁜 마법사의 부하 · ${esc(T.name)} 대장`}</small><b>${esc(T.boss)}</b></div>
       <div class="cbubble"></div><div class="cskip">화면을 누르면 건너뛰어요</div>`;
     document.body.appendChild(c);
     let skipped = false; c.onclick = () => { skipped = true; };
@@ -904,7 +912,7 @@ function stageBoss(t, s) {
     if (hearts <= 0) return finish(t, s, 0, gained, [], `<p class="muted">${esc(T.boss)}의 남은 체력 ${hp}/${HPMAX}</p>`);
     const Q = makeQ();
     if (location.search.includes('test')) window.__ans = Q.ans;
-    $('#q').innerHTML = '<span class="muted">수호자가 한자 카드를 던진다!</span>';
+    $('#q').innerHTML = `<span class="muted">${FIN ? '까막눈 마법사가' : '대장이'} 한자 카드를 던진다!</span>`;
     $('#choices').innerHTML = '';
     await throwCard(Q);
     if (!alive) return;
@@ -959,7 +967,7 @@ function stageBoss(t, s) {
     if (!alive) return;
     const gx = 15 + Math.min(combo, 8) * 2 + (fast ? 5 : 0); gained += gx; addXp(gx, boss);
     if (FIN) { const np = hp > 20 ? 1 : hp > 10 ? 2 : 3; if (np !== phase && hp > 0) { phase = np; await villainPhase(np); } }
-    else if (!enraged && hp <= HPMAX / 2 && hp > 0) { enraged = true; banner(bf, '😡 수호자가 분노했다!', 'rage', 1400); play('roar', { vol: .7, rate: 1.1 }); shake(battle, 14); }
+    else if (!enraged && hp <= HPMAX / 2 && hp > 0) { enraged = true; banner(bf, '😡 대장이 분노했다!', 'rage', 1400); play('roar', { vol: .7, rate: 1.1 }); shake(battle, 14); }
     const cb = $('#combo'); cb.textContent = `콤보 ${combo}${fever > 0 ? ' 🌈' : combo >= 3 ? ' 🔥' : ''}`; cb.classList.remove('pump'); void cb.offsetWidth; cb.classList.add('pump');
     setPhase();
   }
@@ -969,7 +977,7 @@ function stageBoss(t, s) {
     $('#combo').textContent = '콤보 0';
     const [bx, by] = centerOf(boss); const dc = darkCircle(bx, by);
     boss.classList.remove('attack'); void boss.offsetWidth; boss.classList.add('attack');
-    banner(bf, btn ? '수호자의 반격!' : '늦었다! 수호자의 공격!', 'hit', 1000);
+    banner(bf, btn ? '반격이다!' : '늦었다! 공격이 날아온다!', 'hit', 1000);
     await sleep(350);
     const [x1, y1] = posOf(wand);
     if (card) {
@@ -992,11 +1000,20 @@ function stageBoss(t, s) {
     boss.classList.add('purify'); play('bossdie', { vol: .7 }); play('boom'); shake(battle, 16); flash('#ffffff', .9);
     const pal = TIERS[4].colors;
     for (let k = 0; k < 5; k++) setTimeout(() => { spriteBurst(bx + (Math.random() - .5) * 140, by + (Math.random() - .5) * 140, { n: 18, colors: pal, tex: ['star_06', 'star_08', 'star_09'], speed: 1.6 }); shock(bx, by, pal[k], { width: 14, speed: 26 }); }, k * 160);
-    banner(bf, '수호자 격파!', 'win', 2200); play('win', { when: .3 });
+    banner(bf, FIN ? '까막눈 마법사 격파!' : '대장 격파! 탑을 되찾았다!', 'win', 2200); play('win', { when: .3 });
     await sleep(1300);
     const say = document.createElement('div'); say.className = 'bosssay' + (FIN ? ' villain' : ''); say.textContent = BOSS_WIN[t]; bf.appendChild(say);
     play('sparkle', { vol: .6 });
     await sleep(1800);
+    if (!FIN) {   // 탑 꼭대기 마법진이 다시 켜져요
+      const n = barrierCount(t), cx0 = innerWidth / 2, cy0 = innerHeight * .4;
+      const mc = magicCircle(cx0, cy0, { tier: 3, size: Math.min(innerWidth, innerHeight) * .6, char: groupOf(t)[0].c, runes: groupOf(t).map(h => h.c) });
+      play('circle'); play('bell', { vol: .7, when: .2 }); play('sparkle', { vol: .6, when: .4 });
+      spriteBurst(cx0, cy0, { n: 40, colors: [T.color, '#ffe39a', '#ffffff'], tex: ['star_06', 'star_08'], speed: 2 });
+      shock(cx0, cy0, T.color, { width: 18, speed: 30 });
+      cineBanner(`${T.name} 마법진이 다시 빛난다!`, `🛡️ 결계 ${n} / 7`, 2600);
+      await sleep(2600); mc.out();
+    }
     if (BOSS_HINT[t]) { say.classList.add('hint'); say.textContent = BOSS_HINT[t]; play('page', { vol: .6 }); await sleep(t === 7 ? 3400 : 2800); }
     const chest = document.createElement('div'); chest.className = 'chest'; chest.textContent = '🎁'; bf.appendChild(chest);
     await sleep(700); chest.classList.add('open'); chest.textContent = '✨'; play('coin'); play('powerup', { vol: .6 });
