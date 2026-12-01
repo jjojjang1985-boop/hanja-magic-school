@@ -13,3 +13,11 @@
 
 ## 그림
 수채화 상형 그림(`assets/cards`), 탑 배경·수호자·마스코트(`assets/ui`, Canva 생성). `assets/ui`는 현재 미리보기 크기이며 원본으로 교체 예정입니다.
+
+## 사용한 외부 자료 (모두 CC0 — 출처 표시 의무 없음, 감사의 뜻으로 적어 둡니다)
+- 효과 그림: [Kenney Particle Pack](https://kenney.nl/assets/particle-pack) (Kenney Vleugels) → `assets/fx/`
+- 효과음 → `assets/sfx/`
+  - Kenney: Impact Sounds, Sci-Fi Sounds, Digital Audio, Interface Sounds, Music Jingles
+  - rubberduck: 80 CC0 RPG SFX (주문, 수호자 소리, 보석, 책)
+  - JaggedStone: Magic Spell SFX (기 모으기, 주문)
+- 그림(탑, 수호자, 이야기, 지팡이): Canva로 직접 만든 그림

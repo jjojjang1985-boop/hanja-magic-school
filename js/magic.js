@@ -1,0 +1,224 @@
+// 마법 연출·효과음·이야기·마법사 등급
+import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011653';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 효과음 (CC0: Kenney, rubberduck, JaggedStone) ---------- */
+const SFX = ['charge', 'chant', 'circle', 'shoot', 'shootbig', 'hit', 'boom', 'shatter', 'ok', 'gem', 'gem2', 'no', 'roar', 'bosshurt', 'bossdie', 'bossatk', 'bell', 'win', 'rankup', 'page', 'sparkle', 'fever', 'crunch', 'coin', 'magic', 'powerup'];
+let actx = null, master = null, soundOk = () => true;
+const bufs = {};
+export function setSoundGetter(fn) { soundOk = fn; }
+export function audioCtx() { return actx; }
+export function audioInit() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = .9; master.connect(actx.destination);
+    for (const n of SFX) fetch(`assets/sfx/${n}.mp3`).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no))).then(buf => { bufs[n] = buf; }).catch(() => {});
+  } catch (e) {}
+}
+export function play(name, o = {}) {
+  if (!soundOk()) return;
+  audioInit();
+  const b = bufs[name]; if (!b || !actx) return;
+  try {
+    const src = actx.createBufferSource(), g = actx.createGain();
+    src.buffer = b; src.playbackRate.value = o.rate || 1; g.gain.value = o.vol ?? 1;
+    src.connect(g); g.connect(master); src.start(actx.currentTime + (o.when || 0));
+  } catch (e) {}
+}
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, audioInit, { once: true, capture: true }));
+
+/* ---------- 마법사 등급과 지팡이 ---------- */
+export const TIERS = [
+  { xp: 0, name: '견습 마법사', wand: '나무 지팡이', img: 'wand1', colors: ['#ffe39a', '#f2c14e', '#ffffff'], glow: '#f2c14e', perk: '기본 마법진' },
+  { xp: 300, name: '초급 마법사', wand: '하늘 리본 지팡이', img: 'wand2', colors: ['#bfe6ff', '#7fb0f0', '#ffffff'], glow: '#7fb0f0', perk: '마법진 두 겹 + 하늘빛 별 마법탄' },
+  { xp: 1000, name: '중급 마법사', wand: '초승달 지팡이', img: 'wand3', colors: ['#e6c8ff', '#c58cff', '#ffffff'], glow: '#c58cff', perk: '한자 룬 고리가 도는 마법진' },
+  { xp: 2500, name: '상급 마법사', wand: '황금 붓 지팡이', img: 'wand4', colors: ['#fff2b8', '#ffd977', '#f2c14e', '#ffffff'], glow: '#ffd977', perk: '황금 마법진 + 번쩍이는 십자 별빛' },
+  { xp: 5000, name: '대마법사', wand: '무지개 별 지팡이', img: 'wand5', colors: ['#ff6b6b', '#ffb36b', '#ffe39a', '#5fd39b', '#7fb0f0', '#c58cff', '#ffffff'], glow: '#ffffff', perk: '무지개 마법진 + 무지개 혜성' },
+];
+export const tierOf = xp => { let k = 0; TIERS.forEach((t, i) => { if (xp >= t.xp) k = i; }); return k; };
+
+/* ---------- 마법진 (그림을 겹쳐 돌리는 DOM 마법진) ---------- */
+let layer = null;
+function L() { if (!layer || !layer.isConnected) { layer = document.createElement('div'); layer.id = 'mlayer'; document.body.appendChild(layer); } return layer; }
+const FXURL = n => new URL(`assets/fx/${n}.webp`, document.baseURI).href;
+const ring = (tex, color, cls, extra = '') => `<i class="mcl ${cls}" style="--m:url(${FXURL(tex)});background:${color};${extra}"></i>`;
+function runeRing(chars, color) {
+  const txt = (chars.join(' ') + ' ').repeat(Math.ceil(60 / Math.max(1, chars.length * 2)));
+  return `<svg class="mcl rune" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rp" d="M100 100 m-78 0 a78 78 0 1 1 156 0 a78 78 0 1 1 -156 0"/></defs>
+    <text fill="${color}" font-size="15" font-weight="900" letter-spacing="3"><textPath href="#rp">${esc(txt)}</textPath></text></svg>`;
+}
+// x, y: 화면 좌표. 돌려준 요소를 out()으로 사라지게 해요.
+export function magicCircle(x, y, o = {}) {
+  const tier = o.tier ?? 0, T = TIERS[tier], c = o.dark ? ['#ff5a5a', '#b02a4a', '#ff9f9f'] : T.colors, size = o.size || (170 + tier * 26);
+  const d = document.createElement('div'); d.className = 'mc' + (o.dark ? ' dark' : '') + (o.flat ? ' flat' : '');
+  d.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;--g:${o.dark ? '#ff3b3b' : T.glow}`;
+  let h = ring('light_01', c[0], 'glow');
+  h += ring('circle_02', c[1], 'r1');
+  h += ring(o.dark ? 'magic_02' : 'magic_01', c[0], 'r2');
+  if (tier >= 1 || o.dark) h += ring('magic_02', c[1], 'r3');
+  if (tier >= 2 && !o.dark) h += runeRing(o.runes || ['一'], c[0]);
+  if (tier >= 3 || o.dark) h += ring('magic_03', '#ffffff', 'r4');
+  if (tier >= 3 && !o.dark) h += ring('circle_03', c[2] || c[0], 'r5');
+  if (tier >= 4 && !o.dark) h += ring('circle_03', 'conic-gradient(#ff6b6b,#ffe39a,#5fd39b,#7fb0f0,#c58cff,#ff6b6b)', 'r6') + ring('twirl_02', '#ffffff', 'r7');
+  if (o.char) h += `<b class="mcc" style="font-size:${Math.round(size * .3)}px">${esc(o.char)}</b>`;
+  d.innerHTML = h;
+  if (o.parent) o.parent.insertBefore(d, o.parent.children[1] || null); else L().appendChild(d);
+  requestAnimationFrame(() => d.classList.add('in'));
+  d.out = (ms = 450) => { d.classList.add('out'); setTimeout(() => d.remove(), ms); };
+  return d;
+}
+// 주문 글자: 한 글자씩 빛나며 나타나요
+export function chantText(x, y, text, color = '#ffe39a') {
+  const d = document.createElement('div'); d.className = 'chant'; d.style.cssText = `left:${x}px;top:${y}px;--c:${color}`;
+  d.innerHTML = [...text].map((ch, i) => `<span style="animation-delay:${i * 70}ms">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+  L().appendChild(d); setTimeout(() => d.classList.add('out'), 700 + text.length * 70); setTimeout(() => d.remove(), 1300 + text.length * 70);
+  return d;
+}
+
+/* ---------- 마법 시전: 기 모으기 → 주문 → 마법진 → 발사 → 적중 ---------- */
+// from/to: 화면 좌표 [x,y]. power: 1 보통, 2 크리티컬, 4 피버 크리티컬
+export async function castSpell({ from, to, tier = 0, power = 1, spell = '', char = '', runes, fast = false, shakeEl, onHit, size }) {
+  const T = TIERS[tier], c = power >= 4 ? TIERS[4].colors : T.colors;
+  const [x0, y0] = from, [x1, y1] = to, q = fast ? .65 : 1;
+  // ① 기 모으기
+  play('charge', { vol: .55, rate: fast ? 1.3 : 1 });
+  gather(x0, y0, 24 + tier * 8, ['#fff', ...c], 170 + tier * 20);
+  spriteAt(x0, y0, { tex: 'light_01', color: c[1], size: 30, grow: 7 + tier, life: Math.round(26 * q), alpha: .9 });
+  spriteBurst(x0, y0, { n: 6 + tier * 2, colors: c, tex: ['star_04', 'star_06'], speed: .4, g: -.05, size: .7 });
+  await sleep(320 * q);
+  // ② 주문 외우기
+  const csz = size || (170 + tier * 26);
+  if (spell) { chantText(x0, Math.max(40, y0 - csz / 2 - 24), spell, c[0]); play('chant', { vol: .6 }); }
+  // ③ 마법진
+  const mc = magicCircle(x0, y0 - 10, { tier: power >= 4 ? 4 : tier, char, runes, size: csz });
+  play('circle', { vol: .55, rate: 1 + tier * .06 });
+  await sleep(430 * q);
+  // ④ 발사
+  play(power >= 2 || tier >= 3 ? 'shootbig' : 'shoot', { vol: .8 });
+  spriteAt(x0, y0 - 10, { tex: 'star_08', color: '#fff', size: 80, grow: 20, life: 12 });
+  const head = tier >= 4 || power >= 4 ? 'star_09' : tier >= 1 ? 'star_06' : 'light_01';
+  const dur = (fast ? 230 : 330) * (power >= 2 ? .85 : 1);
+  await new Promise(res => {
+    const t0 = performance.now(), cxm = (x0 + x1) / 2 + (Math.random() - .5) * 160, cym = Math.min(y0, y1) - 60;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = k * k;
+      const x = (1 - e) ** 2 * x0 + 2 * (1 - e) * e * cxm + e * e * x1, y = (1 - e) ** 2 * y0 + 2 * (1 - e) * e * cym + e * e * y1;
+      spriteAt(x, y, { tex: head, color: c[(Math.random() * c.length) | 0], size: 70 + tier * 10 + power * 8, grow: -3, life: 10, rot: now / 120 });
+      spriteAt(x, y, { tex: 'light_01', color: c[1], size: 90 + power * 10, grow: -5, life: 8, alpha: .6 });
+      if (tier >= 4 || power >= 4) spriteAt(x, y, { tex: 'twirl_01', color: c[(k * 6 | 0) % c.length], size: 110, grow: 2, life: 14, rot: now / 60 });
+      sparks(x, y, 3, ['#fff', ...c], { speed: .4 });
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    requestAnimationFrame(step);
+  });
+  mc.out();
+  // ⑤ 적중
+  play('hit', { vol: .9 }); if (power >= 2) play('boom', { vol: .7 });
+  if (power >= 2) impactFrame(power >= 4 ? 'ko' : 'dark');
+  spriteAt(x1, y1, { tex: 'star_08', color: '#ffffff', size: 120 + power * 30, grow: 14, life: 14 });
+  spriteAt(x1, y1, { tex: 'circle_02', color: c[1], size: 40, grow: 26 + power * 4, life: 22 });
+  if (power >= 2) spriteAt(x1, y1, { tex: 'circle_03', color: c[0], size: 30, grow: 34, life: 26 });
+  spriteAt(x1, y1, { tex: 'scorch_02', color: c[0], size: 140 + power * 20, grow: 3, life: 18, rot: Math.random() * 6 });
+  spriteBurst(x1, y1, { n: 14 + power * 6, colors: c, tex: ['star_06', 'star_04', 'star_08'], speed: 1.4 + power * .2 });
+  sparks(x1, y1, 24 + power * 10, ['#fff', ...c], { speed: 1.2 });
+  if (shakeEl) { quake(shakeEl, .35 + power * .12); punch(shakeEl, 1.02 + power * .01); }
+  if (onHit) onHit();
+  await hitStop(power >= 2 ? 120 : 60);
+}
+// 수호자의 어둠 마법 (오답·시간 초과)
+export function darkCircle(x, y) { play('bossatk', { vol: .8 }); return magicCircle(x, y, { dark: true, size: 200 }); }
+export function darkHit(x, y, shakeEl) {
+  play('crunch', { vol: .8 }); play('hit', { vol: .6, rate: .8 });
+  impactFrame('red');
+  spriteAt(x, y, { tex: 'scorch_02', color: '#ff3b3b', size: 160, grow: 6, life: 22 });
+  spriteAt(x, y, { tex: 'circle_02', color: '#ff5a5a', size: 40, grow: 30, life: 20 });
+  spriteBurst(x, y, { n: 14, colors: ['#ff5a5a', '#b02a4a', '#ffb3b3'], tex: ['spark_01', 'spark_02', 'star_04'], speed: 1.5 });
+  sparks(x, y, 30, ['#fff', '#ff6b6b', '#ff3b3b'], { speed: 1.3 });
+  if (shakeEl) quake(shakeEl, .8);
+}
+
+/* ---------- 이야기 ---------- */
+export const PROLOGUE = [
+  { img: 'story1', text: '한자 마법이 살아 숨 쉬는 곳, 천자관 마법학교. 학교를 둘러싼 일곱 개의 탑에는 신비한 한자 마법 카드 50장이 반짝이고 있었어요.' },
+  { img: 'story2', text: '그런데 어느 밤, 보랏빛 회오리바람이 휘몰아쳐 카드가 모두 흩어져 버렸어요! 카드를 주운 탑의 수호자들은 카드의 마력에 취해 탑 문을 꽁꽁 잠가 버렸지요.' },
+  { img: 'story3', who: '붓꼬리 교장 선생님', text: '부엉! {name} 견습 마법사, 이 지팡이를 받거라. 한자의 뜻과 소리, 곧 ‘주문’을 알아야 카드의 힘을 깨울 수 있단다.' },
+  { img: 'story3', who: '붓꼬리 교장 선생님', text: '카드를 익히고, 주문을 외우고, 마법진을 그려서 수호자들을 깨워 주렴. 마력을 모을수록 지팡이도 점점 더 멋지게 자란단다!' },
+  { img: 'story4', text: '지팡이를 꼭 쥔 {name}의 모험이 시작돼요. 첫 번째 목적지는 숫자의 탑! 자, 출발!' },
+];
+export const TOWER_STORY = {
+  1: { text: '숫자 세기를 좋아하는 셈셈 도깨비가 一부터 萬까지 숫자 카드를 몽땅 주판에 끼워 버렸어요.', boss: '히히! 숫자 카드는 이제 내 거야. 주문을 맞히면 돌려줄지도~?' },
+  2: { text: '해와 달, 물과 불… 자연의 카드가 사라지자 해달 정령이 낮과 밤을 헷갈리기 시작했어요.', boss: '지금이 낮이야, 밤이야? 머리가 빙글빙글~ 주문으로 나를 깨워 줘!' },
+  3: { text: '동서남북 방향 카드를 주운 바람 여우가 탑 안의 길을 몽땅 뒤섞어 버렸어요.', boss: '동쪽이 어디게? 바람보다 빨리 맞힐 수 있겠어?' },
+  4: { text: '가족 카드가 흩어지자 등불 고양이의 등불이 꺼질락 말락… 가족을 무척 그리워하고 있어요.', boss: '야옹… 가족 카드가 없으면 등불이 꺼져 버려. 주문을 들려줄래?' },
+  5: { text: '학교 카드를 차지한 먹물 문어 박사가 교실 문을 먹물로 꽁꽁 막아 버렸어요.', boss: '에헴! 내 문제를 모두 풀어야 교실 문을 열어 주지.' },
+  6: { text: '나라 카드를 지키던 거북 장군이 성문을 굳게 닫고 아무도 들여보내지 않아요.', boss: '멈춰라! 나라의 주문을 아는 마법사만 지나갈 수 있다!' },
+  7: { text: '마지막 탑! 크기·색·때 카드를 삼킨 무지개 카멜레온이 온 세상의 색을 뒤죽박죽 바꾸고 있어요.', boss: '알록달록~ 마지막 대결이야. 진짜 대마법사인지 보여 줘!' },
+};
+export const BOSS_WIN = {
+  1: '고마워! 정신이 번쩍 들었어. 숫자 카드는 돌려줄게!', 2: '이제 낮과 밤이 또렷해! 자연의 카드를 돌려줄게.', 3: '휴, 길이 다시 보여. 방향 카드를 가져가!',
+  4: '등불이 다시 환해졌어! 고마워, 야옹~', 5: '훌륭하군! 교실 문을 활짝 열어 주지.', 6: '진정한 마법사로구나. 성문을 열어라!', 7: '와! 세상의 색이 제자리로 돌아왔어. 넌 진짜 대마법사야!',
+};
+
+// 그림 넘기는 이야기 (타자 효과). slides: [{img, text, who}] → 끝나면 resolve
+export function storyPlayer(slides, { name = '', finalBtn = '모험 시작!' } = {}) {
+  return new Promise(resolve => {
+    const d = document.createElement('div'); d.className = 'story';
+    d.innerHTML = `<div class="simg"></div><div class="sglow"></div>
+      <button class="sskip" type="button">건너뛰기 ⏭</button>
+      <div class="sbox"><div class="swho"></div><p class="stext" aria-live="polite"></p>
+        <div class="snav"><span class="sdots"></span><button class="btn snext" type="button">다음 ▶</button></div></div>`;
+    document.body.appendChild(d); document.body.classList.add('cinema');
+    let i = -1, typing = null, full = '';
+    const img = d.querySelector('.simg'), who = d.querySelector('.swho'), tx = d.querySelector('.stext'), next = d.querySelector('.snext'), dots = d.querySelector('.sdots');
+    const end = () => { clearInterval(typing); d.classList.add('out'); document.body.classList.remove('cinema'); setTimeout(() => d.remove(), 500); resolve(); };
+    const show = () => {
+      i++; if (i >= slides.length) return end();
+      const s = slides[i]; play('page', { vol: .7 });
+      const prev = img.querySelector('i'); const n = document.createElement('i');
+      n.style.backgroundImage = `url(assets/story/${s.img}.webp)`; img.appendChild(n);
+      if (prev && prev.dataset.img === s.img) { n.remove(); } else { n.dataset.img = s.img; requestAnimationFrame(() => n.classList.add('on')); if (prev) setTimeout(() => prev.remove(), 900); }
+      who.textContent = s.who || ''; who.hidden = !s.who; d.classList.toggle('owl', !!s.who);
+      full = s.text.replaceAll('{name}', name); tx.textContent = ''; let k = 0;
+      clearInterval(typing); typing = setInterval(() => { k += 1; tx.textContent = full.slice(0, k); if (k % 3 === 0) play('gem', { vol: .08, rate: 1.6 }); if (k >= full.length) clearInterval(typing); }, RM() ? 1 : 38);
+      next.textContent = i === slides.length - 1 ? finalBtn : '다음 ▶';
+      dots.innerHTML = slides.map((_, j) => `<b class="${j === i ? 'on' : ''}"></b>`).join('');
+    };
+    const adv = () => { if (tx.textContent.length < full.length) { clearInterval(typing); tx.textContent = full; } else show(); };
+    next.onclick = e => { e.stopPropagation(); adv(); };
+    d.querySelector('.sbox').onclick = adv;
+    d.querySelector('.sskip').onclick = e => { e.stopPropagation(); end(); };
+    show();
+  });
+}
+
+/* ---------- 등급 상승 연출 ---------- */
+export function rankUpCeremony(tier) {
+  return new Promise(resolve => {
+    const T = TIERS[tier];
+    const d = document.createElement('div'); d.className = 'rankup';
+    d.innerHTML = `<div class="rbg"></div><div class="rcirc"></div><div class="rwand" style="background-image:url(assets/ui/${T.img}.webp)"></div>
+      <div class="rtext"><small>✨ 마법사 등급 상승! ✨</small><b>${esc(T.name)}</b><p>새 지팡이 <em>${esc(T.wand)}</em>을(를) 얻었어요!<br><span>${esc(T.perk)}</span></p>
+      <button class="btn" type="button">멋지다! ▶</button></div>`;
+    document.body.appendChild(d);
+    const r = d.querySelector('.rcirc').getBoundingClientRect();
+    const mc = magicCircle(innerWidth / 2, innerHeight * .36, { parent: d, tier, size: Math.min(innerWidth, innerHeight) * .62, char: '★', runes: ['一', '二', '三', '大', '小', '月', '日'] });
+    play('rankup'); play('powerup', { vol: .6, when: .2 }); play('sparkle', { vol: .6, when: .5 });
+    setTimeout(() => { spriteBurst(innerWidth / 2, innerHeight * .36, { n: 40, colors: T.colors, tex: ['star_06', 'star_08', 'star_09'], speed: 2 }); shock(innerWidth / 2, innerHeight * .36, T.glow, { width: 16, speed: 30 }); }, 700);
+    d.querySelector('button').onclick = () => { mc.out(); d.classList.add('out'); setTimeout(() => d.remove(), 450); resolve(); };
+  });
+}
+// 지팡이 마법진 미리보기
+export function previewCircle(tier) {
+  const T = TIERS[tier];
+  const d = document.createElement('div'); d.className = 'rankup preview';
+  d.innerHTML = `<div class="rbg"></div><div class="rwand sm" style="background-image:url(assets/ui/${T.img}.webp)"></div><div class="rtext"><small>${esc(T.name)}의 마법진</small><b>${esc(T.wand)}</b><p><span>${esc(T.perk)}</span><br>${T.xp ? `마력 ${T.xp.toLocaleString()} 이상` : '처음부터 사용'}</p><button class="btn ghost" type="button">닫기</button></div>`;
+  document.body.appendChild(d);
+  const mc = magicCircle(innerWidth / 2, innerHeight * .36, { parent: d, tier, size: Math.min(innerWidth, innerHeight) * .56, char: '★', runes: ['一', '二', '三', '日', '月', '火', '水'] });
+  play('circle', { vol: .6 });
+  const close = () => { mc.out(); d.classList.add('out'); setTimeout(() => d.remove(), 450); };
+  d.querySelector('button').onclick = close; d.querySelector('.rbg').onclick = close;
+}

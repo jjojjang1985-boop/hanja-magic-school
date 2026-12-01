@@ -1,6 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js';
+import { HANJA, TOWERS } from './data.js?v=12011653';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011653';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, rankUpCeremony, previewCircle } from './magic.js?v=12011653';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011653';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -11,6 +13,7 @@ const pick = (a, n) => shuffle(a).slice(0, n);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const byC = Object.fromEntries(HANJA.map(h => [h.c, h]));
 const ALL = HANJA.map(h => h.c);
+const AU = p => new URL(p, document.baseURI).href;  // CSS 변수 속 그림 주소는 절대 주소로
 const hunEum = h => `${h.hun} ${h.eum}`;
 const groupOf = t => HANJA.filter(h => h.g === TOWERS[t - 1].g);
 const isHanja = ch => /[㐀-鿿豈-﫿]/.test(ch);
@@ -26,8 +29,7 @@ const STAGES = [
   { n: 4, name: '합체 마법', icon: '✨', how: '낱말의 빈칸에 들어갈 한자 카드를 순서대로 눌러 합체 마법을 완성해요.' },
   { n: 5, name: '탑의 수호자', icon: '🐉', how: '수호자와 주문 대결! 맞히면 공격, 틀리면 하트가 줄어요.' },
 ];
-const RANKS = [[0, '견습 마법사'], [300, '초급 마법사'], [1000, '중급 마법사'], [2500, '상급 마법사'], [5000, '대마법사']];
-const rankName = xp => RANKS.filter(r => xp >= r[0]).pop()[1];
+const rankName = xp => TIERS[tierOf(xp)].name;
 
 /* ---------- 상태 ---------- */
 let profile = store.get('profile', null);
@@ -44,25 +46,44 @@ function save() {
 let soundOn = store.get('sound', true);
 
 /* ---------- 소리 (파일 없이 만드는 효과음) ---------- */
-let actx = null;
-function tone(freq, dur = .12, type = 'sine', vol = .15, when = 0) {
+let actx = null, master = null, noiseBuf = null;
+function ac() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 6; master.connect(actx.destination);
+    noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(freq, dur = .12, type = 'sine', vol = .15, when = 0, to = null) {
   if (!soundOn) return;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t);
+    ac(); const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+// 잡음 기반 효과음 (타격, 바람 가르는 소리, 깨지는 소리)
+function noise(dur = .3, vol = .3, f0 = 2000, f1 = 200, type = 'lowpass', when = 0, q = 1) {
+  if (!soundOn) return;
+  try {
+    ac(); const t = actx.currentTime + when, src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = noiseBuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t, Math.random() * .5); src.stop(t + dur + .02);
   } catch (e) {}
 }
 const sfx = {
-  ok() { [660, 880, 1320].forEach((f, i) => tone(f, .14, 'triangle', .13, i * .07)); },
-  no() { tone(200, .22, 'sawtooth', .08); tone(150, .25, 'sawtooth', .06, .08); },
-  flip() { tone(520, .06, 'square', .05); },
-  combo(n) { tone(500 + n * 60, .12, 'triangle', .12); },
-  win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .25, 'triangle', .14, i * .12)); },
-  hit() { tone(120, .2, 'square', .12); tone(90, .3, 'sine', .15, .05); },
+  ok() { play('ok', { vol: .7 }); play('gem', { vol: .35 }); },
+  no() { play('no', { vol: .8 }); },
+  flip() { play('page', { vol: .5, rate: 1.3 }); },
+  combo(n) { play('gem2', { vol: .5, rate: Math.min(1.8, .9 + n * .07) }); },
+  win() { play('win'); play('sparkle', { vol: .5, when: .1 }); },
+  hit() { play('hit'); },
 };
+setSoundGetter(() => soundOn);
 function speak(text) {
   if (!soundOn || !('speechSynthesis' in window)) return;
   try {
@@ -72,28 +93,7 @@ function speak(text) {
   } catch (e) {}
 }
 
-/* ---------- 연출 ---------- */
-const fx = $('#fx'), fctx = fx.getContext('2d');
-let parts = [], fxRun = false;
-function burst(x, y, n = 40, colors = ['#ffe39a', '#f2c14e', '#c58cff', '#7fb0f0', '#fff']) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio;
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 7;
-    parts.push({ x: x * devicePixelRatio, y: y * devicePixelRatio, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 3, life: 60 + Math.random() * 30, c: colors[i % colors.length], s: (3 + Math.random() * 5) * devicePixelRatio });
-  }
-  if (!fxRun) { fxRun = true; requestAnimationFrame(stepFx); }
-}
-function stepFx() {
-  fctx.clearRect(0, 0, fx.width, fx.height);
-  parts = parts.filter(p => p.life-- > 0);
-  for (const p of parts) {
-    p.x += p.vx * devicePixelRatio; p.y += p.vy * devicePixelRatio; p.vy += .25;
-    fctx.globalAlpha = Math.min(1, p.life / 30); fctx.fillStyle = p.c;
-    fctx.beginPath(); fctx.arc(p.x, p.y, p.s, 0, 7); fctx.fill();
-  }
-  if (parts.length) requestAnimationFrame(stepFx); else { fxRun = false; fctx.clearRect(0, 0, fx.width, fx.height); }
-}
+/* ---------- 연출 (엔진은 fx.js) ---------- */
 function centerOf(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
 function floatXp(el, n) {
   const [x, y] = el ? centerOf(el) : [innerWidth / 2, innerHeight / 2];
@@ -106,7 +106,8 @@ function toast(html, ms = 2600) {
   const t = $('#toast'); t.innerHTML = html; t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
 }
-function addXp(n, el) { progress.xp += n; floatXp(el, n); save(); }
+function addXp(n, el) { const before = tierOf(progress.xp); progress.xp += n; floatXp(el, n); if (tierOf(progress.xp) > before) progress.pendingRank = tierOf(progress.xp); save(); }
+async function showPendingRank() { if (progress.pendingRank == null) return; const k = progress.pendingRank; delete progress.pendingRank; save(); await rankUpCeremony(k); updateTop(); }
 function addWrong(c) { progress.wrong[c] = (progress.wrong[c] || 0) + 1; }
 function collect(c) { if (!progress.cards.includes(c)) { progress.cards.push(c); return true; } return false; }
 
@@ -115,7 +116,7 @@ function updateTop() {
   const bar = $('#topbar');
   bar.hidden = !profile;
   if (!profile) return;
-  $('#meName').textContent = `${profile.nickname}`;
+  $('#meName').innerHTML = `<i class="mywand" style="background-image:url(assets/ui/${TIERS[tierOf(progress.xp)].img}.webp)"></i>${esc(profile.nickname)}`;
   $('#meRank').textContent = `${rankName(progress.xp)} · 카드 ${progress.cards.length}/50`;
   $('#xpVal').textContent = progress.xp.toLocaleString();
   $('#soundBtn').textContent = soundOn ? '🔊' : '🔇';
@@ -164,13 +165,17 @@ function renderTitle() {
     if (ok === null) return err.textContent = '인터넷 연결이 불안정해요. 잠시 후 다시 하거나 "혼자 연습하기"를 눌러요.';
     profile = { classCode: code, number, nickname };
     store.set('profile', profile); store.set('lastJoin', profile);
-    loadProgress(); save(); sfx.win(); renderMap();
+    loadProgress(); save(); sfx.win(); enterGame();
   };
   $('#soloBtn').onclick = () => {
     const nickname = $('#nick').value.trim() || '견습생';
     profile = { classCode: '', number: 0, nickname };
-    store.set('profile', profile); loadProgress(); save(); renderMap();
+    store.set('profile', profile); loadProgress(); save(); enterGame();
   };
+}
+async function enterGame() {
+  if (!progress.seenIntro) { app.innerHTML = ''; await storyPlayer(PROLOGUE, { name: profile.nickname }); progress.seenIntro = true; save(); }
+  renderMap();
 }
 
 /* ---------- 탑 지도 ---------- */
@@ -188,7 +193,7 @@ function renderMap() {
         return `${t.id > 1 ? `<div class="path${open ? ' on' : ''}" id="path${t.id}"><i></i></div>` : ''}<article class="tower${open ? '' : ' locked'}${progress.justUnlocked === t.id ? ' sealed' : ''}" id="tw${t.id}" style="border-color:${open ? t.color + '88' : ''}">
           <div class="bg" style="background-image:url(assets/ui/tower${t.id}.webp)"></div>
           <div>
-            <h3>${t.id}. ${esc(t.name)}</h3>
+            <h3>${t.id}. ${esc(t.name)} ${open ? `<button class="talebtn" data-tale="${t.id}" title="탑 이야기 보기">📜</button>` : ''}</h3>
             <div class="chars">${g.map(h => h.c).join('')}</div>
             <div class="stages">${STAGES.map(s => {
               const k = `${t.id}-${s.n}`, st = progress.stars[k] || 0, op = stageOpen(t.id, s.n);
@@ -199,6 +204,7 @@ function renderMap() {
       }).join('')}
     </div>
     <aside class="side">
+      ${wizardPanel()}
       <div class="panel rank"><h3>🏆 우리 반 마력 순위</h3><ol id="rankList"><li class="muted" style="display:block">${profile.classCode ? '불러오는 중…' : '혼자 연습 중이에요. 반 코드로 입학하면 순위가 보여요.'}</li></ol></div>
       <div class="panel"><h3 style="font-size:20px;margin-bottom:8px">🃏 마법 카드 도감</h3>
         <p class="muted" style="margin:0 0 10px">모은 카드 ${progress.cards.length}장 · 빛나는 카드 ${progress.shiny.length}장</p>
@@ -208,9 +214,42 @@ function renderMap() {
   </section>`;
   app.querySelectorAll('.stage[data-t]').forEach(b => b.onclick = () => startStage(+b.dataset.t, +b.dataset.s));
   $('#deckBtn').onclick = renderDeck;
+  app.querySelectorAll('[data-tale]').forEach(b => b.onclick = e => { e.stopPropagation(); towerIntro(+b.dataset.tale); });
+  app.querySelectorAll('[data-wand]').forEach(b => b.onclick = () => previewCircle(+b.dataset.wand));
+  $('#introBtn').onclick = async () => { await storyPlayer(PROLOGUE, { name: profile.nickname, finalBtn: '지도로 ▶' }); };
+  setTimeout(showPendingRank, 300);
   $('#leaveBtn').onclick = async () => { await flushNow(); profile = null; store.set('profile', null); if (unwatch) { unwatch(); unwatch = null; } renderTitle(); };
   startRanking();
   if (progress.justUnlocked) unlockSequence(progress.justUnlocked);
+}
+function wizardPanel() {
+  const k = tierOf(progress.xp), T = TIERS[k], N = TIERS[k + 1];
+  const pct = N ? Math.round((progress.xp - T.xp) / (N.xp - T.xp) * 100) : 100;
+  return `<div class="panel wiz" style="--g:${T.glow}">
+    <div class="wizhead"><div class="wizwand" style="background-image:url(assets/ui/${T.img}.webp)"></div>
+      <div><small>나의 마법사 등급</small><b>${esc(T.name)}</b><span>${esc(T.wand)}</span></div></div>
+    <div class="xpbar"><i style="width:${pct}%"></i></div>
+    <p class="muted" style="margin:6px 0 10px;font-size:14px">${N ? `마력 ${(N.xp - progress.xp).toLocaleString()} 더 모으면 <b style="color:var(--gold2)">${esc(N.name)}</b> → <b>${esc(N.wand)}</b>!` : '최고 등급 달성! 무지개 마법을 마음껏 쓰세요 🌈'}</p>
+    <div class="wandrow">${TIERS.map((w, i) => `<button class="wandslot${i <= k ? ' got' : ''}${i === k ? ' now' : ''}" data-wand="${i}" title="${esc(w.name)} · ${esc(w.wand)}"><i style="background-image:url(assets/ui/${w.img}.webp)"></i><small>${i <= k ? esc(w.name.replace(' 마법사', '')) : '🔒 ' + w.xp.toLocaleString()}</small></button>`).join('')}</div>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">지팡이를 누르면 그 등급의 마법진을 볼 수 있어요.</p>
+    <button class="btn ghost" id="introBtn" style="margin-top:10px;width:100%">📜 마법학교 이야기 다시 보기</button>
+  </div>`;
+}
+// 탑 이야기 카드 (처음 들어갈 때 + 📜 버튼)
+function towerIntro(t) {
+  return new Promise(res => {
+    const T = TOWERS[t - 1], S = TOWER_STORY[t], g = groupOf(t);
+    const d = document.createElement('div'); d.className = 'tale';
+    d.innerHTML = `<div class="talecard" style="--bg:url(${AU(`assets/ui/tower${t}.webp`)});--tc:${T.color}">
+      <div class="taletop"><small>${t}번째 탑</small><h2>${esc(T.name)}</h2><div class="talechars">${g.map(h => `<span>${h.c}</span>`).join('')}</div></div>
+      <p class="taletext"></p>
+      <div class="taleboss"><div class="tbimg" style="background-image:url(assets/ui/boss${t}.webp)"></div><div class="tbsay"><b>${esc(T.boss)}</b><span>“${esc(S.boss)}”</span></div></div>
+      <ol class="talesteps">${STAGES.map(x => `<li><b>${x.icon}</b>${esc(x.name)}</li>`).join('')}</ol>
+      <button class="btn" type="button">🏰 탑에 들어가기</button></div>`;
+    document.body.appendChild(d); play('bell', { vol: .5 }); play('page', { vol: .6 });
+    const tx = d.querySelector('.taletext'); let k = 0; const iv = setInterval(() => { k++; tx.textContent = S.text.slice(0, k); if (k >= S.text.length) clearInterval(iv); }, 35);
+    d.querySelector('button').onclick = () => { clearInterval(iv); d.classList.add('out'); setTimeout(() => d.remove(), 350); progress.seenTower = progress.seenTower || {}; progress.seenTower[t] = true; save(); res(); };
+  });
 }
 async function unlockSequence(n) {
   const nTower = TOWERS[n - 1];
@@ -258,6 +297,8 @@ function screenBlast(pal, power = 1) {
     r.style.animationDelay = (k * 110) + 'ms'; document.body.appendChild(r); setTimeout(() => r.remove(), 1100 + k * 110);
   }
   burst(innerWidth / 2, innerHeight / 2, 90 + power * 40, pal);
+  for (let k = 0; k <= power; k++) setTimeout(() => shock(innerWidth / 2, innerHeight / 2, pal[k % pal.length], { width: 18, speed: 34, life: 26 }), k * 90);
+  sparks(innerWidth / 2, innerHeight / 2, 30 + power * 15, ['#fff', ...pal], { speed: 1.4 });
   for (let k = 0; k < 3 + power * 2; k++) setTimeout(() => burst(innerWidth * (.1 + Math.random() * .8), innerHeight * (.1 + Math.random() * .7), 40, pal), 80 + k * 90);
   flashScreen(pal[0], .35 + power * .1);
 }
@@ -311,8 +352,9 @@ function head(t, s, extra = '') {
   const T = TOWERS[t - 1], S = STAGES.find(x => x.n === s);
   return `<div class="ghead"><h2>${S.icon} ${esc(T.name)} · ${s}단계 ${esc(S.name)}</h2>${extra}</div><div class="howto">${esc(S.how)}</div>`;
 }
-function startStage(t, s) {
+async function startStage(t, s) {
   stopStage(); updateTop();
+  if (!(progress.seenTower && progress.seenTower[t])) await towerIntro(t);
   [stageFlash, stageMemory, stageSpell, stageDraw, stageFuse, stageBoss][s](t, s);
   scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -341,6 +383,7 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
   $('#map').onclick = renderMap;
   if ($('#next')) $('#next').onclick = () => startStage(...next);
   if ($('#toMap2')) $('#toMap2').onclick = renderMap;
+  setTimeout(showPendingRank, 1200);
 }
 
 /* ---------- ⓪ 마법 카드 익히기 (플래시카드) ---------- */
@@ -446,13 +489,6 @@ const PAL = [
   ['#ff6b6b', '#ffb36b', '#ffe39a', '#5fd39b', '#7fb0f0', '#c58cff', '#ffffff'], // 10+: 무지개
 ];
 const palOf = c => PAL[c >= 10 ? 3 : c >= 5 ? 2 : c >= 3 ? 1 : 0];
-// 꼬리 달린 불꽃 입자
-function sparkle(x, y, colors, n = 6, spread = 2.5) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (fx.width !== innerWidth * devicePixelRatio) { fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio; }
-  for (let i = 0; i < n; i++) parts.push({ x: x * devicePixelRatio, y: y * devicePixelRatio, vx: (Math.random() - .5) * spread, vy: (Math.random() - .5) * spread + 1, life: 25 + Math.random() * 20, c: colors[i % colors.length], s: (1.5 + Math.random() * 3) * devicePixelRatio });
-  if (!fxRun) { fxRun = true; requestAnimationFrame(stepFx); }
-}
 function stageSpell(t, s) {
   const g = groupOf(t), N = 12;
   const pool = g.length >= 4 ? g : groupOf(t).concat(learnedArr(t).map(c => byC[c]).filter(h => h.g !== g[0].g));
@@ -461,7 +497,7 @@ function stageSpell(t, s) {
   cleanup.push(() => { alive = false; cancelAnimationFrame(raf); clearTimeout(timer); });
   app.innerHTML = `<section class="game">${head(t, s, '<span class="hearts big" id="hearts">❤️❤️❤️</span>')}
     <div class="row" style="justify-content:space-between"><span class="combo" id="combo">콤보 0</span><span class="fever" id="fever"></span><span class="muted" id="cnt">1 / ${N}</span></div>
-    <div class="hunt" id="hunt" style="--bg:url(assets/ui/tower${t}.webp)">
+    <div class="hunt" id="hunt" style="--bg:url(${AU(`assets/ui/tower${t}.webp`)})">
       <div class="order" id="order"></div>
       <div class="tbar"><i id="tbar"></i></div>
       <div class="bubbles" id="bubbles"></div>
@@ -527,6 +563,7 @@ function stageSpell(t, s) {
     b.live = false; cancelAnimationFrame(raf);
     sfx.ok(); if (combo >= 3) sfx.combo(combo);
     const [bx, by] = centerOf(b.el); burst(bx, by, 36, pal);
+    { const mc = magicCircle(bx, by, { tier: tierOf(progress.xp), size: b.r * 3.2, runes: learnedArr(t) }); play('magic', { vol: .45, rate: 1.2 }); setTimeout(() => mc.out(), 520); }
     // 병으로 빨려 들어가기
     const hr = box.getBoundingClientRect(), jr = jar.getBoundingClientRect();
     const tx = jr.left + jr.width / 2 - hr.left - b.r, ty = jr.top + jr.height / 2 - hr.top - b.r;
@@ -573,7 +610,7 @@ function spellText(field, sp, text, color) {
   field.appendChild(d); setTimeout(() => d.remove(), 1100);
 }
 function flash(color, a) { const f = $('#flash'); if (!f) return; f.style.background = color; f.animate([{ opacity: a }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); }
-function shake(el, px) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; el.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-px}px,${px / 2}px)` }, { transform: `translate(${px}px,${-px / 2}px)` }, { transform: `translate(${-px / 2}px,0)` }, { transform: 'translate(0,0)' }], { duration: 320 }); }
+function shake(el, px) { quake(el, Math.min(1, px / 26)); }
 
 /* ---------- ③ 마법진 그리기 ---------- */
 let strokeData = null;
@@ -630,7 +667,12 @@ async function stageDraw(t, s) {
         const gx = Math.max(10, 30 - miss * 4); gained += gx; addXp(gx, $('#circle'));
         if (!progress.shiny.includes(h.c)) { progress.shiny.push(h.c); fresh.push(h.c); }
         collect(h.c); save();
-        $('#circle').classList.add('glow'); sfx.ok(); speak(hunEum(h)); burst(...centerOf($('#circle')), 50);
+        $('#circle').classList.add('glow'); sfx.ok(); speak(hunEum(h));
+        { const el = $('#circle'), r = el.getBoundingClientRect(), [cx, cy] = centerOf(el), tr = tierOf(progress.xp);
+          const mc = magicCircle(cx, cy, { tier: tr, size: r.width * 1.25, runes: learnedArr(t) });
+          play('circle', { vol: .6 }); chantText(cx, r.top + 10, `${hunEum(h)}!`, TIERS[tr].colors[0]);
+          spriteBurst(cx, cy, { n: 24, colors: TIERS[tr].colors, tex: ['star_06', 'star_08'], speed: 1.6 }); burst(cx, cy, 40, TIERS[tr].colors);
+          setTimeout(() => mc.out(), 1200); }
         setMsg(miss === 0 ? '완벽한 마법진! ✨' : `마법진 완성! (틀린 획 ${miss}번)`, 'good');
         await sleep(1400); $('#circle').classList.remove('glow'); idx++; begin();
       },
@@ -737,7 +779,7 @@ function stageBoss(t, s) {
   cleanup.push(() => { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); document.querySelectorAll('.cine').forEach(x => x.remove()); });
   const weighted = () => { const pool = []; g.forEach(h => { const w = 1 + Math.min(4, progress.wrong[h.c] || 0); for (let k = 0; k < w; k++) pool.push(h); }); return pool[Math.floor(Math.random() * pool.length)]; };
   app.innerHTML = `<section class="game bossgame">${head(t, s, '<span class="hearts big" id="hearts">❤️❤️❤️</span>')}
-    <div class="battle" id="battle" style="--bg:url(assets/ui/tower${t}.webp)">
+    <div class="battle" id="battle" style="--bg:url(${AU(`assets/ui/tower${t}.webp`)})">
       <div class="bfield" id="bf"></div>
       <div class="bossarea">
         <div class="bossname">${esc(T.boss)} <span id="phase"></span></div>
@@ -745,7 +787,7 @@ function stageBoss(t, s) {
         <div class="boss2" id="boss" style="background-image:url(assets/ui/boss${t}.webp)" role="img" aria-label="${esc(T.boss)}"></div>
         <div class="charge"><i id="charge"></i><span>공격 준비</span></div>
       </div>
-      <div class="hero"><div class="wand" id="wand2"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5"/><circle cx="50" cy="50" r="32" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M50 14 L81 68 L19 68 Z M50 86 L19 32 L81 32 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div></div>
+      <div class="hero"><div class="herowand" id="wand2" style="background-image:url(assets/ui/${TIERS[tierOf(progress.xp)].img}.webp);--g:${TIERS[tierOf(progress.xp)].glow}"></div></div>
       <div class="flash" id="flash"></div>
     </div>
     <div class="row" style="justify-content:space-between"><span class="combo" id="combo">콤보 0</span><span class="fever" id="fever"></span></div>
@@ -774,28 +816,38 @@ function stageBoss(t, s) {
     battle.classList.toggle('enraged', enraged); battle.classList.toggle('fevering', fever > 0);
     $('#phase').textContent = enraged ? '🔥 분노 모드' : '';
     $('#fever').textContent = fever > 0 ? `🌈 피버 타임! 남은 공격 ${fever}` : combo >= 3 ? `피버까지 ${5 - combo}연속!` : '';
-    wand.style.color = fever > 0 ? '#ffe39a' : palOf(combo)[1];
   }
   async function intro() {
     boss.style.visibility = 'hidden';
     const c = document.createElement('div'); c.className = 'cine';
-    c.innerHTML = `<div class="cbg"></div><div class="cboss" style="background-image:url(assets/ui/boss${t}.webp)"></div>
-      <div class="ctext"><small>${esc(T.name)}의 수호자</small><b>${esc(T.boss)}</b></div><div class="cskip">화면을 누르면 건너뛰어요</div>`;
+    c.innerHTML = `<div class="cbg"></div><div class="csil" style="background-image:url(assets/ui/boss${t}.webp)"></div>
+      <div class="ctext"><small>${esc(T.name)}의 수호자</small><b>${esc(T.boss)}</b></div>
+      <div class="cbubble"></div><div class="cskip">화면을 누르면 건너뛰어요</div>`;
     document.body.appendChild(c);
     let skipped = false; c.onclick = () => { skipped = true; };
-    const wait = async ms => { const e = performance.now() + ms; while (performance.now() < e && !skipped && alive) await sleep(50); };
-    tone(60, 1.2, 'sawtooth', .07); tone(45, 1.4, 'sine', .12, .2);
-    await wait(500);
-    flashScreen('#ffffff', .9); tone(1200, .08, 'square', .05); c.classList.add('l1');
-    await wait(300);
-    flashScreen('#dcd6ff', .7); c.classList.add('show');
-    await wait(700); sfx.hit(); shake(document.body, 14);
-    c.classList.add('named');
-    await wait(1500);
-    c.classList.add('out'); await sleep(450); c.remove();
+    const wait = async ms => { const e = performance.now() + ms; while (performance.now() < e && !skipped && alive) await sleep(40); };
+    const cx = innerWidth / 2, cy = innerHeight * .42;
+    play('bell', { vol: .8 }); play('magic', { vol: .5, rate: .7 });
+    const mc = magicCircle(cx, cy + Math.min(innerWidth, innerHeight) * .2, { parent: c, dark: true, flat: true, size: Math.min(innerWidth * .9, innerHeight * .8) });
+    quake(document.body, .25);
+    await wait(900);
+    c.classList.add('rise'); play('roar', { vol: .9 }); quake(document.body, .6);
+    sparks(cx, cy, 30, ['#ff6b6b', '#ffb3b3', '#fff'], { speed: 1.2 });
+    await wait(1000);
+    impactFrame('dark'); play('boom', { vol: .8 });
+    c.classList.add('reveal'); shock(cx, cy, '#ffe39a', { width: 18, speed: 34 });
+    spriteBurst(cx, cy, { n: 30, colors: ['#ffe39a', '#ff9f6b', '#fff'], tex: ['star_06', 'star_08'], speed: 2 });
+    await wait(550);
+    c.classList.add('named'); play('hit', { vol: .8 }); quake(document.body, .4);
+    await wait(650);
+    const bub = c.querySelector('.cbubble'); const line = TOWER_STORY[t].boss; c.classList.add('talk');
+    for (let k = 1; k <= line.length && !skipped && alive; k++) { bub.textContent = line.slice(0, k); if (k % 3 === 0) play('gem', { vol: .08, rate: .7 }); await sleep(42); }
+    bub.textContent = line;
+    await wait(1400);
+    mc.out(); c.classList.add('out'); await sleep(450); c.remove();
     if (!alive) return;
-    boss.style.visibility = ''; boss.classList.add('enter'); sfx.hit(); shake(battle, 12);
-    banner(bf, '대결 시작!', 'vs', 1100); await sleep(1000); ask();
+    boss.style.visibility = ''; boss.classList.add('enter'); play('hit'); shake(battle, 12);
+    banner(bf, '주문 대결 시작!', 'vs', 1200); await sleep(1100); ask();
   }
   let card = null;
   async function throwCard(Q) {
@@ -841,38 +893,39 @@ function stageBoss(t, s) {
       if (done || !alive) return; done = true; clearTimeout(timer); cancelAnimationFrame(raf); battle.classList.remove('danger');
       const elapsed = performance.now() - t0, ok = btn && btn.dataset.a === Q.ans;
       document.querySelectorAll('.choice').forEach(x => { x.disabled = true; if (x.dataset.a === Q.ans) x.classList.add('ok'); });
-      if (ok) await heroAttack(elapsed / limit < .4); else await bossAttack(btn, Q);
+      if (ok) await heroAttack(elapsed / limit < .4, Q); else await bossAttack(btn, Q);
       bar.style.width = '0';
       save(); await sleep(ok ? 500 : 1300); ask();
     };
     document.querySelectorAll('.choice').forEach(b => b.onclick = () => { b.classList.add('chosen'); resolve(b); });
     timer = setTimeout(() => resolve(null), limit + 50);
   }
-  async function heroAttack(fast) {
+  async function heroAttack(fast, Q) {
     combo++; best = Math.max(best, combo);
     let dmg = 1, label = '';
     if (fast) { dmg *= 2; label = '크리티컬!'; }
     if (fever > 0) { dmg *= 2; fever--; label = label ? '피버 크리티컬!!' : '피버!'; }
-    if (combo === 5 || (combo > 5 && combo % 5 === 0)) { fever = 5; banner(bf, '🌈 피버 타임!', 'fever', 1300); sfx.win(); flash('#ffffff', .7); }
-    const pal = fever > 0 ? PAL[3] : palOf(combo);
+    if (combo === 5 || (combo > 5 && combo % 5 === 0)) { fever = 5; banner(bf, '🌈 피버 타임!', 'fever', 1300); play('fever'); play('sparkle', { when: .2 }); flash('#ffffff', .7); }
+    const power = dmg >= 4 ? 4 : dmg >= 2 ? 2 : 1, tier = tierOf(progress.xp);
+    if (card) { const [cx, cy] = centerOf(card); card.getAnimations().forEach(a2 => a2.commitStyles && a2.commitStyles()); card.classList.add('shatter'); play('shatter', { vol: .7 }); shards(cx, cy, 22); const cc = card; card = null; setTimeout(() => cc.remove(), 500); }
     wand.classList.remove('cast'); void wand.offsetWidth; wand.classList.add('cast');
-    const [x0, y0] = posOf(wand), [x1, y1] = posOf(boss);
-    if (card) { const [cx, cy] = centerOf(card); card.getAnimations().forEach(a2 => a2.commitStyles && a2.commitStyles()); card.classList.add('shatter'); burst(cx, cy, 50, pal); const cc = card; card = null; setTimeout(() => cc.remove(), 500); }
-    screenBlast(pal, dmg >= 4 ? 3 : dmg >= 2 ? 2 : 1);
-    await projectile(bf, x0, y0, x1, y1, pal, fast ? 220 : 320, fast ? 56 : 44);
+    const [wx, wy] = centerOf(wand), [bx, by] = centerOf(boss);
+    const [x1, y1] = posOf(boss);
+    await castSpell({
+      from: [wx, wy - 40], to: [bx, by], tier, power, fast, shakeEl: battle, size: Math.min(240, battle.clientHeight * .5),
+      spell: `${hunEum(Q.h)}!`, char: Q.h.c, runes: learnedArr(t),
+      onHit: () => {
+        hp = Math.max(0, hp - dmg);
+        boss.classList.remove('hurt2'); void boss.offsetWidth; boss.classList.add('hurt2');
+        play('bosshurt', { vol: .45, rate: 1 + Math.random() * .2 }); if (combo >= 3) sfx.combo(combo);
+        popText(bf, x1 + (Math.random() - .5) * 80, y1 - 40, `-${dmg}`, dmg >= 4 ? 'mega' : dmg >= 2 ? 'crit' : '');
+        if (label) popText(bf, x1, y1 - 100, label, 'label');
+        $('#hp').style.width = (hp / HPMAX * 100) + '%'; $('#hpt').textContent = `${hp} / ${HPMAX}`;
+      },
+    });
     if (!alive) return;
-    hp = Math.max(0, hp - dmg);
-    boss.classList.remove('hurt2'); void boss.offsetWidth; boss.classList.add('hurt2');
-    sfx.hit(); sfx.ok(); if (combo >= 3) sfx.combo(combo);
-    const [bx, by] = centerOf(boss); burst(bx, by, 40 + dmg * 20, pal);
-    ring(bf, { style: { left: x1 + 'px', top: (y1 - 55) + 'px' } }, pal[1], 0);
-    if (dmg >= 2) { ring(bf, { style: { left: x1 + 'px', top: (y1 - 55) + 'px' } }, pal[0], 120); flash(pal[0], .45); }
-    shake(battle, 4 + dmg * 3);
-    popText(bf, x1 + (Math.random() - .5) * 80, y1 - 40, `-${dmg}`, dmg >= 4 ? 'mega' : dmg >= 2 ? 'crit' : '');
-    if (label) popText(bf, x1, y1 - 100, label, 'label');
     const gx = 15 + Math.min(combo, 8) * 2 + (fast ? 5 : 0); gained += gx; addXp(gx, boss);
-    $('#hp').style.width = (hp / HPMAX * 100) + '%'; $('#hpt').textContent = `${hp} / ${HPMAX}`;
-    if (!enraged && hp <= HPMAX / 2 && hp > 0) { enraged = true; banner(bf, '😡 수호자가 분노했다!', 'rage', 1400); sfx.no(); shake(battle, 14); }
+    if (!enraged && hp <= HPMAX / 2 && hp > 0) { enraged = true; banner(bf, '😡 수호자가 분노했다!', 'rage', 1400); play('roar', { vol: .7, rate: 1.1 }); shake(battle, 14); }
     const cb = $('#combo'); cb.textContent = `콤보 ${combo}${fever > 0 ? ' 🌈' : combo >= 3 ? ' 🔥' : ''}`; cb.classList.remove('pump'); void cb.offsetWidth; cb.classList.add('pump');
     setPhase();
   }
@@ -880,35 +933,43 @@ function stageBoss(t, s) {
     if (btn) btn.classList.add('no');
     combo = 0; fever = 0; addWrong(Q.h.c); setPhase();
     $('#combo').textContent = '콤보 0';
+    const [bx, by] = centerOf(boss); const dc = darkCircle(bx, by);
     boss.classList.remove('attack'); void boss.offsetWidth; boss.classList.add('attack');
     banner(bf, btn ? '수호자의 반격!' : '늦었다! 수호자의 공격!', 'hit', 1000);
+    await sleep(350);
     const [x1, y1] = posOf(wand);
     if (card) {
-      const cc = card; card = null; cc.classList.remove('hover');
+      const cc = card; card = null; cc.classList.remove('hover'); play('shoot', { rate: .7, vol: .7 });
       await cc.animate([{ transform: getComputedStyle(cc).transform }, { transform: `translate(${x1}px,${y1 - 10}px) translate(-50%,-50%) scale(2.2) rotate(-20deg)`, opacity: .9 }], { duration: 320, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' }).finished.catch(() => {});
       cc.remove();
     } else { const [x0, y0] = posOf(boss); await projectile(bf, x0, y0, x1, y1 - 20, ['#ffb3b3', '#ff4d4d', '#ffffff'], 380, 54); }
+    dc.out();
     if (!alive) return;
-    screenCrack();
-    hearts--; setHearts(); sfx.no(); tone(90, .4, 'sawtooth', .1);
-    battle.classList.remove('ouch'); void battle.offsetWidth; battle.classList.add('ouch'); shake(battle, 14); flash('#ff3b3b', .45);
+    const [wx, wy] = centerOf(wand); darkHit(wx, wy - 30, battle); screenCrack();
+    hearts--; setHearts(); play('no', { vol: .6 });
+    battle.classList.remove('ouch'); void battle.offsetWidth; battle.classList.add('ouch'); flash('#ff3b3b', .45);
     toast(`정답은 <b class="hz">${esc(Q.ans)}</b>예요. (${esc(Q.h.c)} ${esc(hunEum(Q.h))})`, 2600);
   }
   async function victory() {
     alive = false; clearTimeout(timer); cancelAnimationFrame(raf);
     const keep = cleanup; cleanup = [];
-    boss.classList.add('defeat'); sfx.hit(); shake(battle, 16); flash('#ffffff', .9);
     const [bx, by] = centerOf(boss);
-    for (let k = 0; k < 6; k++) setTimeout(() => burst(bx + (Math.random() - .5) * 120, by + (Math.random() - .5) * 120, 60, PAL[3]), k * 150);
-    banner(bf, '수호자 격파!', 'win', 2200); sfx.win();
+    await hitStop(380); impactFrame('ko');
+    boss.classList.add('purify'); play('bossdie', { vol: .7 }); play('boom'); shake(battle, 16); flash('#ffffff', .9);
+    const pal = TIERS[4].colors;
+    for (let k = 0; k < 5; k++) setTimeout(() => { spriteBurst(bx + (Math.random() - .5) * 140, by + (Math.random() - .5) * 140, { n: 18, colors: pal, tex: ['star_06', 'star_08', 'star_09'], speed: 1.6 }); shock(bx, by, pal[k], { width: 14, speed: 26 }); }, k * 160);
+    banner(bf, '수호자가 깨어났다!', 'win', 2200); play('win', { when: .3 });
     await sleep(1300);
+    const say = document.createElement('div'); say.className = 'bosssay'; say.textContent = BOSS_WIN[t]; bf.appendChild(say);
+    play('sparkle', { vol: .6 });
+    await sleep(1400);
     const chest = document.createElement('div'); chest.className = 'chest'; chest.textContent = '🎁'; bf.appendChild(chest);
-    await sleep(700); chest.classList.add('open'); chest.textContent = '✨';
+    await sleep(700); chest.classList.add('open'); chest.textContent = '✨'; play('coin'); play('powerup', { vol: .6 });
     const bonus = 50 + hearts * 30 + best * 5; gained += bonus; addXp(bonus, chest);
     burst(...centerOf(chest), 120, ['#ffe39a', '#f2c14e', '#fff', '#ff9f6b']);
     popText(bf, ...posOf(chest), `보물 +${bonus} 마력!`, 'label');
-    await sleep(1500);
-    cleanup = keep; finish(t, s, hearts, gained, [], `<p class="muted">${esc(T.boss)}을(를) 물리쳤어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
+    await sleep(1600);
+    cleanup = keep; finish(t, s, hearts, gained, [], `<p class="muted">${esc(T.boss)}을(를) 깨웠어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
   }
   intro();
 }
@@ -916,5 +977,5 @@ function stageBoss(t, s) {
 /* ---------- 시작 ---------- */
 addEventListener('pagehide', () => { flushNow(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNow(); });
-if (profile) { loadProgress(); updateTop(); renderMap(); if (profile.classCode) signInStudent(); }
+if (profile) { loadProgress(); updateTop(); enterGame(); if (profile.classCode) signInStudent(); }
 else renderTitle();
