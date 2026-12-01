@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011653';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011653';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, rankUpCeremony, previewCircle } from './magic.js?v=12011653';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011653';
+import { HANJA, TOWERS } from './data.js?v=12011657';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011657';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, rankUpCeremony, previewCircle } from './magic.js?v=12011657';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011657';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -958,7 +958,7 @@ function stageBoss(t, s) {
     boss.classList.add('purify'); play('bossdie', { vol: .7 }); play('boom'); shake(battle, 16); flash('#ffffff', .9);
     const pal = TIERS[4].colors;
     for (let k = 0; k < 5; k++) setTimeout(() => { spriteBurst(bx + (Math.random() - .5) * 140, by + (Math.random() - .5) * 140, { n: 18, colors: pal, tex: ['star_06', 'star_08', 'star_09'], speed: 1.6 }); shock(bx, by, pal[k], { width: 14, speed: 26 }); }, k * 160);
-    banner(bf, '수호자가 깨어났다!', 'win', 2200); play('win', { when: .3 });
+    banner(bf, '수호자 격파!', 'win', 2200); play('win', { when: .3 });
     await sleep(1300);
     const say = document.createElement('div'); say.className = 'bosssay'; say.textContent = BOSS_WIN[t]; bf.appendChild(say);
     play('sparkle', { vol: .6 });
@@ -969,7 +969,7 @@ function stageBoss(t, s) {
     burst(...centerOf(chest), 120, ['#ffe39a', '#f2c14e', '#fff', '#ff9f6b']);
     popText(bf, ...posOf(chest), `보물 +${bonus} 마력!`, 'label');
     await sleep(1600);
-    cleanup = keep; finish(t, s, hearts, gained, [], `<p class="muted">${esc(T.boss)}을(를) 깨웠어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
+    cleanup = keep; finish(t, s, hearts, gained, [], `<p class="muted">${esc(T.boss)}을(를) 물리치고 카드를 되찾았어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
   }
   intro();
 }
