@@ -292,6 +292,60 @@ main{position:relative;max-width:1100px;margin:0 auto;padding:16px max(16px,env(
 .spellcard:not(:disabled):hover{transform:translateY(-3px);box-shadow:0 7px 0 #0007,0 0 18px #f2c14e66}
 .spellcard.chosen{transform:scale(.96)}
 
+/* 탑 열림 연출 */
+.path{height:26px;width:6px;margin:-8px auto;border-radius:3px;background:repeating-linear-gradient(#ffffff33 0 6px,transparent 6px 12px);position:relative;overflow:hidden}
+.path.on{background:repeating-linear-gradient(#f2c14e99 0 6px,transparent 6px 12px)}
+.path i{position:absolute;left:-4px;top:-20px;width:14px;height:20px;border-radius:7px;background:radial-gradient(#fff,#ffe39a 50%,transparent 70%);opacity:0}
+.path.lit{box-shadow:0 0 16px #ffe39a}
+.path.lit i{animation:pathlight 1s ease-in forwards}
+@keyframes pathlight{0%{top:-20px;opacity:1}100%{top:30px;opacity:1}}
+.tower.sealed{filter:grayscale(.9) brightness(.55)}
+.tower.sealed::after{content:"🔒";position:absolute;right:16px;top:12px;font-size:30px}
+.tower.breaking::after{animation:lockshake .12s 5}
+@keyframes lockshake{25%{transform:rotate(-18deg) scale(1.2)}75%{transform:rotate(18deg) scale(1.2)}}
+.tower.awaken{animation:awaken 1.6s ease-out}
+.tower.awaken::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff8 50%,transparent 70%);animation:sweep 1.2s ease-out forwards;pointer-events:none}
+@keyframes awaken{0%{filter:grayscale(1) brightness(.6)}40%{filter:brightness(1.8);box-shadow:0 0 60px 10px #ffe39a}100%{filter:none}}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.cinebanner{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:70;text-align:center;pointer-events:none;animation:banner 2.6s forwards}
+.cinebanner b{display:block;white-space:nowrap;font-family:var(--fun);font-weight:400;font-size:clamp(30px,5.6vw,58px);color:#ffe39a;-webkit-text-stroke:2px #3a2a06;paint-order:stroke fill;text-shadow:0 0 30px #f2c14e}
+.cinebanner small{display:block;font-family:var(--fun);font-size:clamp(24px,4.5vw,40px);color:#fff;text-shadow:0 0 20px #c58cff,0 3px 0 #1d1b3f}
+.screenflash{position:fixed;inset:0;z-index:65;pointer-events:none;mix-blend-mode:screen}
+body.cinema main{transition:filter .5s}
+/* 화면 전체 폭발 */
+.blast{position:fixed;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;z-index:64;pointer-events:none;mix-blend-mode:screen;animation:blast .75s ease-out forwards}
+@keyframes blast{0%{transform:scale(.05);opacity:1}60%{opacity:.9}100%{transform:scale(1);opacity:0}}
+.bigring{position:fixed;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:6px solid #fff;z-index:66;pointer-events:none;animation:bigring 1s ease-out forwards}
+@keyframes bigring{to{width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;opacity:0;border-width:2px}}
+.crack{position:fixed;inset:0;z-index:66;pointer-events:none;background:radial-gradient(circle,transparent 30%,#ff1a1a88 100%);animation:crack2 1.1s forwards}
+.crack svg{width:100%;height:100%;filter:drop-shadow(0 0 3px #ff4d4d)}
+@keyframes crack2{0%{opacity:0}10%{opacity:1}70%{opacity:1}100%{opacity:0}}
+/* 수호자 등장 */
+.cine{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer}
+.cine .cbg{position:absolute;inset:0;background:radial-gradient(circle,#3a0a18 0%,#0a0612 70%);opacity:0;animation:fadein .5s forwards}
+@keyframes fadein{to{opacity:1}}
+.cine .cboss{position:relative;width:min(70vw,60vh);aspect-ratio:1;border-radius:50%;background:var(--paper) center/cover;box-shadow:0 0 0 8px #ff6b6b,0 0 120px 30px #ff3b3b99;transform:scale(.1);opacity:0;filter:blur(10px) brightness(.3)}
+.cine.show .cboss{animation:cboss 1.1s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes cboss{0%{transform:scale(.1) rotate(-20deg);opacity:0;filter:blur(10px) brightness(.3)}60%{transform:scale(1.12) rotate(3deg);opacity:1;filter:blur(0) brightness(1.4)}100%{transform:scale(1);opacity:1;filter:none}}
+.cine .ctext{position:relative;margin-top:2vh;text-align:center;opacity:0;transform:scale(2.4)}
+.cine.named .ctext{animation:slam .45s cubic-bezier(.2,1.6,.5,1) forwards}
+@keyframes slam{to{opacity:1;transform:scale(1)}}
+.cine .ctext small{display:block;font-family:var(--fun);font-size:clamp(20px,4vw,30px);color:#ffd0d0}
+.cine .ctext b{display:block;font-family:var(--fun);font-weight:400;font-size:clamp(48px,11vw,96px);color:#fff;-webkit-text-stroke:3px #5a1020;paint-order:stroke fill;text-shadow:0 0 40px #ff3b3b,0 6px 0 #2a0610}
+.cine .cskip{position:absolute;bottom:4vh;color:#fff8;font-size:15px}
+.cine.l1 .cbg{animation:fadein .5s forwards,lightning .5s}
+@keyframes lightning{20%{background:#fff}40%{background:radial-gradient(circle,#3a0a18,#0a0612 70%)}60%{background:#dcd6ff}}
+.cine.out{animation:cineout .45s forwards}
+@keyframes cineout{to{opacity:0;transform:scale(.6) translateY(-20vh)}}
+/* 한자 카드 공격 */
+.atkcard{position:absolute;left:0;top:0;width:min(130px,26vw);aspect-ratio:3/4;border-radius:14px;background:linear-gradient(160deg,#fff7e0,#f6e1b0);border:4px solid #ff6b6b;box-shadow:0 0 30px #ff6b6baa,0 10px 30px #0009;display:flex;align-items:center;justify-content:center;color:#3a0f18;z-index:4;transform-style:preserve-3d}
+.atkcard span{font-family:var(--han);font-weight:900;font-size:clamp(40px,9vw,64px);line-height:1;text-align:center}
+.atkcard.txt span{font-family:var(--fun);font-weight:400;font-size:clamp(22px,4.5vw,30px)}
+.atkcard.hover{animation:cardhover 1.2s ease-in-out infinite}
+@keyframes cardhover{50%{box-shadow:0 0 50px #ff6b6bdd,0 10px 30px #0009}}
+.atkcard.shatter{animation:cardshatter .45s forwards}
+@keyframes cardshatter{0%{filter:brightness(3)}100%{opacity:0;filter:brightness(4) blur(8px);scale:1.8}}
+
 /* 결과 */
 .result{max-width:560px;margin:20px auto;text-align:center}
 .stars{font-size:56px;letter-spacing:6px}

@@ -185,7 +185,7 @@ function renderMap() {
     <div class="towers">
       ${TOWERS.map(t => {
         const g = groupOf(t.id), open = towerOpen(t.id);
-        return `<article class="tower${open ? '' : ' locked'}" style="border-color:${open ? t.color + '88' : ''}">
+        return `${t.id > 1 ? `<div class="path${open ? ' on' : ''}" id="path${t.id}"><i></i></div>` : ''}<article class="tower${open ? '' : ' locked'}${progress.justUnlocked === t.id ? ' sealed' : ''}" id="tw${t.id}" style="border-color:${open ? t.color + '88' : ''}">
           <div class="bg" style="background-image:url(assets/ui/tower${t.id}.png)"></div>
           <div>
             <h3>${t.id}. ${esc(t.name)}</h3>
@@ -210,6 +210,61 @@ function renderMap() {
   $('#deckBtn').onclick = renderDeck;
   $('#leaveBtn').onclick = async () => { await flushNow(); profile = null; store.set('profile', null); if (unwatch) { unwatch(); unwatch = null; } renderTitle(); };
   startRanking();
+  if (progress.justUnlocked) unlockSequence(progress.justUnlocked);
+}
+async function unlockSequence(n) {
+  const nTower = TOWERS[n - 1];
+  delete progress.justUnlocked; store.set(progKey(), progress);
+  if (!nTower) {   // 일곱 탑 모두 정복
+    cineBanner('👑 일곱 탑 모두 정복!', '진정한 대마법사가 되었어요', 3200); sfx.win();
+    for (let k = 0; k < 8; k++) setTimeout(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .7, 80, PAL[3]), k * 220);
+    return;
+  }
+  const tw = $('#tw' + n), path = $('#path' + n);
+  if (!tw) return;
+  document.body.classList.add('cinema');
+  tw.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  await sleep(800);
+  if (path) { path.classList.add('lit'); tone(330, .5, 'sine', .08); tone(495, .6, 'sine', .07, .3); }
+  await sleep(1000);
+  tw.classList.add('breaking'); for (let k = 0; k < 5; k++) tone(700 + k * 80, .05, 'square', .05, k * .1);
+  await sleep(650);
+  const r = tw.getBoundingClientRect();
+  burst(r.right - 30, r.top + 28, 70, ['#ffe39a', '#f2c14e', '#fff', '#b9831d']);
+  tw.classList.remove('sealed', 'breaking'); tw.classList.add('awaken');
+  sfx.win(); flashScreen('#fff7d6', .7);
+  for (let k = 0; k < 4; k++) setTimeout(() => burst(r.left + Math.random() * r.width, r.top + Math.random() * r.height, 50, PAL[2]), 200 + k * 180);
+  cineBanner('🏰 새로운 탑이 열렸다!', nTower.name, 2600);
+  await sleep(2600);
+  document.body.classList.remove('cinema');
+}
+function cineBanner(big, small, ms) {
+  const d = document.createElement('div'); d.className = 'cinebanner';
+  d.innerHTML = `<b>${esc(big)}</b><small>${esc(small)}</small>`;
+  document.body.appendChild(d); setTimeout(() => d.remove(), ms);
+}
+function flashScreen(color, a) {
+  const d = document.createElement('div'); d.className = 'screenflash'; d.style.background = color;
+  document.body.appendChild(d); d.animate([{ opacity: a }, { opacity: 0 }], { duration: 600, easing: 'ease-out' }).onfinish = () => d.remove();
+}
+// 화면 전체 마법 폭발
+function screenBlast(pal, power = 1) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const d = document.createElement('div'); d.className = 'blast';
+  d.style.background = `radial-gradient(circle, #ffffff 0 8%, ${pal[1]}cc 22%, ${pal[0]}66 40%, transparent 62%)`;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 800);
+  for (let k = 0; k < 2 + power; k++) {
+    const r = document.createElement('div'); r.className = 'bigring'; r.style.borderColor = pal[k % pal.length];
+    r.style.animationDelay = (k * 110) + 'ms'; document.body.appendChild(r); setTimeout(() => r.remove(), 1100 + k * 110);
+  }
+  burst(innerWidth / 2, innerHeight / 2, 90 + power * 40, pal);
+  for (let k = 0; k < 3 + power * 2; k++) setTimeout(() => burst(innerWidth * (.1 + Math.random() * .8), innerHeight * (.1 + Math.random() * .7), 40, pal), 80 + k * 90);
+  flashScreen(pal[0], .35 + power * .1);
+}
+function screenCrack() {
+  const d = document.createElement('div'); d.className = 'crack';
+  d.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 52 L38 30 L41 12 M50 52 L66 34 L80 30 L92 12 M50 52 L72 60 L90 74 M50 52 L45 72 L32 88 L30 100 M50 52 L28 56 L8 50 M38 30 L26 26 M66 34 L64 18 M45 72 L58 84" fill="none" stroke="#fff" stroke-width=".45" stroke-linecap="round"/></svg>`;
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1100);
 }
 async function startRanking() {
   if (!profile.classCode) return;
@@ -265,7 +320,7 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
   stopStage();
   const k = `${t}-${s}`, prev = progress.stars[k] || 0;
   if (stars > prev) progress.stars[k] = stars;
-  if (s === 5 && stars > 0) progress.towerCleared = Math.max(progress.towerCleared, t);
+  if (s === 5 && stars > 0) { if (!prev) progress.justUnlocked = t + 1; progress.towerCleared = Math.max(progress.towerCleared, t); }
   save(); flushNow();
   if (stars > 0) { sfx.win(); burst(innerWidth / 2, innerHeight / 3, 90); }
   const next = s < 5 ? [t, s + 1] : t < 7 ? [t + 1, 0] : null;
@@ -279,12 +334,13 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
     ${newCards.length ? `<p>새로 모은 카드</p><div class="newcards">${newCards.map(c => `<div class="card shiny"><span class="hz">${c}</span><small>${esc(hunEum(byC[c]))}</small></div>`).join('')}</div>` : ''}
     <div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn ghost" id="again">다시 하기</button>
-      ${stars && next && stageOpen(...next) ? '<button class="btn" id="next">다음으로 ▶</button>' : ''}
+      ${stars && s === 5 && progress.justUnlocked ? `<button class="btn" id="toMap2">${t < 7 ? '🏰 새 탑으로 ▶' : '👑 정복 지도 보기'}</button>` : stars && next && stageOpen(...next) ? '<button class="btn" id="next">다음으로 ▶</button>' : ''}
       <button class="btn ghost" id="map">탑 지도</button>
     </div></section>`;
   $('#again').onclick = () => startStage(t, s);
   $('#map').onclick = renderMap;
   if ($('#next')) $('#next').onclick = () => startStage(...next);
+  if ($('#toMap2')) $('#toMap2').onclick = renderMap;
 }
 
 /* ---------- ⓪ 마법 카드 익히기 (플래시카드) ---------- */
@@ -678,7 +734,7 @@ function banner(field, text, cls, ms = 1300) {
 function stageBoss(t, s) {
   const T = TOWERS[t - 1], g = groupOf(t), words = wordsOf(t);
   const HPMAX = 20; let hp = HPMAX, hearts = 3, combo = 0, best = 0, gained = 0, alive = true, fever = 0, enraged = false, timer = null, raf = 0;
-  cleanup.push(() => { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); });
+  cleanup.push(() => { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); document.querySelectorAll('.cine').forEach(x => x.remove()); });
   const weighted = () => { const pool = []; g.forEach(h => { const w = 1 + Math.min(4, progress.wrong[h.c] || 0); for (let k = 0; k < w; k++) pool.push(h); }); return pool[Math.floor(Math.random() * pool.length)]; };
   app.innerHTML = `<section class="game bossgame">${head(t, s, '<span class="hearts big" id="hearts">❤️❤️❤️</span>')}
     <div class="battle" id="battle" style="--bg:url(assets/ui/tower${t}.png)">
@@ -721,17 +777,53 @@ function stageBoss(t, s) {
     wand.style.color = fever > 0 ? '#ffe39a' : palOf(combo)[1];
   }
   async function intro() {
-    banner(bf, 'VS', 'vs', 1500); sfx.hit(); shake(battle, 12);
-    boss.classList.add('enter');
-    await sleep(1600); if (!alive) return;
-    banner(bf, `${T.boss} 등장!`, 'title', 1200); await sleep(1100); ask();
+    boss.style.visibility = 'hidden';
+    const c = document.createElement('div'); c.className = 'cine';
+    c.innerHTML = `<div class="cbg"></div><div class="cboss" style="background-image:url(assets/ui/boss${t}.png)"></div>
+      <div class="ctext"><small>${esc(T.name)}의 수호자</small><b>${esc(T.boss)}</b></div><div class="cskip">화면을 누르면 건너뛰어요</div>`;
+    document.body.appendChild(c);
+    let skipped = false; c.onclick = () => { skipped = true; };
+    const wait = async ms => { const e = performance.now() + ms; while (performance.now() < e && !skipped && alive) await sleep(50); };
+    tone(60, 1.2, 'sawtooth', .07); tone(45, 1.4, 'sine', .12, .2);
+    await wait(500);
+    flashScreen('#ffffff', .9); tone(1200, .08, 'square', .05); c.classList.add('l1');
+    await wait(300);
+    flashScreen('#dcd6ff', .7); c.classList.add('show');
+    await wait(700); sfx.hit(); shake(document.body, 14);
+    c.classList.add('named');
+    await wait(1500);
+    c.classList.add('out'); await sleep(450); c.remove();
+    if (!alive) return;
+    boss.style.visibility = ''; boss.classList.add('enter'); sfx.hit(); shake(battle, 12);
+    banner(bf, '대결 시작!', 'vs', 1100); await sleep(1000); ask();
   }
-  function ask() {
+  let card = null;
+  async function throwCard(Q) {
+    const face = Q.q.match(/<span class="big">(.*?)<\/span>/);
+    card = document.createElement('div'); card.className = 'atkcard';
+    card.innerHTML = `<span>${face ? face[1] : esc(Q.ans === Q.h.c ? hunEum(Q.h) : Q.h.c)}</span>`;
+    if (!face) card.classList.add('txt');
+    bf.appendChild(card);
+    boss.classList.remove('attack'); void boss.offsetWidth; boss.classList.add('attack');
+    const [x0, y0] = posOf(boss), W = bf.clientWidth, H = bf.clientHeight;
+    const x1 = W / 2, y1 = H * .68;
+    tone(300, .25, 'sawtooth', .05); tone(600, .2, 'triangle', .05, .1);
+    await card.animate([{ transform: `translate(${x0}px,${y0}px) translate(-50%,-50%) scale(.2) rotateY(0deg) rotate(-30deg)`, opacity: 0 },
+      { transform: `translate(${x1}px,${y1}px) translate(-50%,-50%) scale(1.15) rotateY(720deg) rotate(6deg)`, opacity: 1, offset: .8 },
+      { transform: `translate(${x1}px,${y1}px) translate(-50%,-50%) scale(1) rotateY(720deg) rotate(0deg)`, opacity: 1 }],
+      { duration: 700, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' }).finished.catch(() => {});
+    if (card) { card.classList.add('hover'); sparkle(...centerOf(card), ['#ff9f6b', '#ffe39a', '#fff'], 12, 3); }
+  }
+  async function ask() {
     if (!alive) return;
     if (hp <= 0) return victory();
     if (hearts <= 0) return finish(t, s, 0, gained, [], `<p class="muted">${esc(T.boss)}의 남은 체력 ${hp}/${HPMAX}</p>`);
     const Q = makeQ();
     if (location.search.includes('test')) window.__ans = Q.ans;
+    $('#q').innerHTML = '<span class="muted">수호자가 한자 카드를 던진다!</span>';
+    $('#choices').innerHTML = '';
+    await throwCard(Q);
+    if (!alive) return;
     $('#q').innerHTML = Q.q;
     $('#choices').innerHTML = Q.opts.map(o => `<button class="choice spellcard${Q.hz ? ' hz' : ''}" data-a="${esc(o)}">${esc(o)}</button>`).join('');
     const limit = (enraged ? 7000 : 9500) - Math.min(combo, 6) * 150, t0 = performance.now();
@@ -765,6 +857,8 @@ function stageBoss(t, s) {
     const pal = fever > 0 ? PAL[3] : palOf(combo);
     wand.classList.remove('cast'); void wand.offsetWidth; wand.classList.add('cast');
     const [x0, y0] = posOf(wand), [x1, y1] = posOf(boss);
+    if (card) { const [cx, cy] = centerOf(card); card.getAnimations().forEach(a2 => a2.commitStyles && a2.commitStyles()); card.classList.add('shatter'); burst(cx, cy, 50, pal); const cc = card; card = null; setTimeout(() => cc.remove(), 500); }
+    screenBlast(pal, dmg >= 4 ? 3 : dmg >= 2 ? 2 : 1);
     await projectile(bf, x0, y0, x1, y1, pal, fast ? 220 : 320, fast ? 56 : 44);
     if (!alive) return;
     hp = Math.max(0, hp - dmg);
@@ -788,9 +882,14 @@ function stageBoss(t, s) {
     $('#combo').textContent = '콤보 0';
     boss.classList.remove('attack'); void boss.offsetWidth; boss.classList.add('attack');
     banner(bf, btn ? '수호자의 반격!' : '늦었다! 수호자의 공격!', 'hit', 1000);
-    const [x0, y0] = posOf(boss), [x1, y1] = posOf(wand);
-    await projectile(bf, x0, y0, x1, y1 - 20, ['#ffb3b3', '#ff4d4d', '#ffffff'], 380, 54);
+    const [x1, y1] = posOf(wand);
+    if (card) {
+      const cc = card; card = null; cc.classList.remove('hover');
+      await cc.animate([{ transform: getComputedStyle(cc).transform }, { transform: `translate(${x1}px,${y1 - 10}px) translate(-50%,-50%) scale(2.2) rotate(-20deg)`, opacity: .9 }], { duration: 320, easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' }).finished.catch(() => {});
+      cc.remove();
+    } else { const [x0, y0] = posOf(boss); await projectile(bf, x0, y0, x1, y1 - 20, ['#ffb3b3', '#ff4d4d', '#ffffff'], 380, 54); }
     if (!alive) return;
+    screenCrack();
     hearts--; setHearts(); sfx.no(); tone(90, .4, 'sawtooth', .1);
     battle.classList.remove('ouch'); void battle.offsetWidth; battle.classList.add('ouch'); shake(battle, 14); flash('#ff3b3b', .45);
     toast(`정답은 <b class="hz">${esc(Q.ans)}</b>예요. (${esc(Q.h.c)} ${esc(hunEum(Q.h))})`, 2600);
