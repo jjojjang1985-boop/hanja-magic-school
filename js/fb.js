@@ -1,0 +1,103 @@
+// Firebase 연결: 학생 익명 로그인, 반 참가, 기록 저장, 실시간 랭킹
+import { firebaseConfig } from './firebase-config.js';
+
+const V = '11.0.2';
+let fb = null;      // { auth, db, fs }
+let ready = null;
+
+export function initFirebase() {
+  if (ready) return ready;
+  ready = (async () => {
+    try {
+      const appMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+      const authMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+      const fs = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+      const app = appMod.initializeApp(firebaseConfig);
+      const auth = authMod.getAuth(app);
+      const db = fs.getFirestore(app);
+      fb = { app, auth, authMod, db, fs };
+      return fb;
+    } catch (e) {
+      console.warn('[hanja] Firebase를 불러오지 못했어요', e);
+      fb = null;
+      return null;
+    }
+  })();
+  return ready;
+}
+
+export async function signInStudent() {
+  const f = await initFirebase();
+  if (!f) return null;
+  if (f.auth.currentUser) return f.auth.currentUser;
+  try {
+    const cred = await f.authMod.signInAnonymously(f.auth);
+    return cred.user;
+  } catch (e) {
+    console.warn('[hanja] 익명 로그인 실패', e);
+    return null;
+  }
+}
+
+export async function classExists(code) {
+  const f = await initFirebase();
+  if (!f) return null;
+  await signInStudent();
+  try {
+    const snap = await f.fs.getDoc(f.fs.doc(f.db, 'classes', code));
+    return snap.exists() ? snap.data() : false;
+  } catch (e) {
+    console.warn('[hanja] 반 확인 실패', e);
+    return null;
+  }
+}
+
+// 학생 기록 저장 (같은 내용이면 건너뜀, 너무 잦으면 묶어서)
+let pending = null, timer = null, lastJson = '';
+export function saveStudent(profile, progress) {
+  pending = { profile, progress };
+  clearTimeout(timer);
+  timer = setTimeout(flush, 1200);
+}
+async function flush() {
+  if (!pending) return;
+  const { profile, progress } = pending; pending = null;
+  const f = await initFirebase();
+  if (!f || !profile.classCode) return;
+  const user = await signInStudent();
+  if (!user) return;
+  const data = {
+    nickname: String(profile.nickname).slice(0, 10),
+    number: Math.max(1, Math.min(40, parseInt(profile.number, 10) || 1)),
+    xp: Math.max(0, Math.min(1000000, Math.round(progress.xp || 0))),
+    cards: progress.cards || [],
+    shiny: progress.shiny || [],
+    stars: progress.stars || {},
+    wrong: progress.wrong || {},
+    towerCleared: progress.towerCleared || 0,
+  };
+  const json = JSON.stringify(data);
+  if (json === lastJson) return;
+  lastJson = json;
+  try {
+    await f.fs.setDoc(f.fs.doc(f.db, 'classes', profile.classCode, 'students', user.uid),
+      { ...data, updatedAt: f.fs.serverTimestamp() });
+  } catch (e) {
+    console.warn('[hanja] 저장 실패', e);
+    lastJson = '';
+  }
+}
+export function flushNow() { clearTimeout(timer); return flush(); }
+
+// 실시간 반 랭킹
+export async function watchRanking(code, cb) {
+  const f = await initFirebase();
+  if (!f || !code) return () => {};
+  await signInStudent();
+  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('xp', 'desc'), f.fs.limit(40));
+  return f.fs.onSnapshot(q, snap => {
+    cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+  }, e => console.warn('[hanja] 랭킹 연결 실패', e));
+}
+
+export function myUid() { return fb && fb.auth.currentUser ? fb.auth.currentUser.uid : null; }

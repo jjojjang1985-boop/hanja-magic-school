@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>천자관 선생님 화면</title>
+<link rel="icon" href="assets/ui/mascot.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Noto+Serif+KR:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .tmain{max-width:1240px}
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  th,td{padding:9px 8px;border-bottom:1px solid #ffffff1f;text-align:left;vertical-align:middle}
+  th{font-family:var(--fun);font-weight:400;color:var(--gold2);white-space:nowrap;position:sticky;top:0;background:#25224f}
+  td.num{text-align:right;font-family:var(--fun);color:var(--gold)}
+  .tw{display:flex;gap:3px}.tw i{width:14px;height:22px;border-radius:4px;background:#ffffff1a}
+  .tw i.s1{background:#7fb0f066}.tw i.s2{background:#7fb0f0aa}.tw i.s3{background:#ffd977}
+  .wr .hz{font-size:20px;margin-right:6px;color:#ffb3b3}
+  .scroll{overflow:auto;max-height:70vh;border-radius:14px}
+  .cls{display:flex;gap:8px;flex-wrap:wrap}
+  .cls button{padding:10px 16px;border-radius:14px;background:#ffffff14;border:2px solid #ffffff22;font-family:var(--fun);font-size:18px}
+  .cls button.on{border-color:var(--gold);background:#f2c14e33}
+  .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat div{background:#ffffff10;border-radius:14px;padding:12px}
+  .stat b{display:block;font-family:var(--fun);font-weight:400;font-size:30px;color:var(--gold2)}
+  input.t{font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid #ffffff33;background:#0003;color:var(--ink)}
+  .del{color:#ffb3b3;font-size:14px;padding:6px 10px;border-radius:10px;background:#ff6b6b22}
+  .del.arm{background:var(--red);color:#fff}
+  #big{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 80% at 50% 0%,#3b3486,#1d1b3f 60%,#12102a);padding:4vh 6vw;display:none;flex-direction:column}
+  #big.on{display:flex}
+  #big h1{font-family:var(--fun);font-size:5vh;color:var(--gold2);text-align:center;margin-bottom:2vh}
+  #big ol{list-style:none;margin:0;padding:0;display:grid;gap:1.2vh;flex:1}
+  #big li{display:grid;grid-template-columns:10vh 1fr auto;align-items:center;gap:2vw;padding:1.2vh 2vw;border-radius:2vh;background:#ffffff12;font-family:var(--fun);font-size:4.2vh;transition:transform .4s}
+  #big li .x{color:var(--gold)}
+  #big li:nth-child(1){background:#f2c14e44;font-size:5vh}
+  #big .close{position:absolute;right:2vw;top:2vh}
+</style>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<main class="tmain" id="t"></main>
+<section id="big" aria-label="반 랭킹 크게 보기"><button class="btn ghost close" id="bigClose">닫기</button><h1 id="bigTitle">🏆 마력 순위</h1><ol id="bigList"></ol></section>
+<script type="module" src="js/teacher.js"></script>
+</body>
+</html>
