@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011719';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011719';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011719';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011719';
+import { HANJA, TOWERS } from './data.js?v=12011738';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011738';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011738';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011738';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -137,7 +137,7 @@ function renderTitle() {
     </div>
     <div class="panel join">
       <div class="logo"><small>8급 한자 50자</small>천자관<br>한자 마법학교</div>
-      <p class="muted">흩어진 한자 마법 카드 50장을 모아 대마법사가 되어 보세요!</p>
+      <p class="muted">흩어진 한자 마법 카드 50장을 되찾아 천자관의 대마법사가 되어 보세요!</p>
       <form id="joinForm" autocomplete="off">
         <label for="code">반 코드 (선생님께 받아요)</label>
         <input id="code" maxlength="12" value="${esc(last.classCode || '')}" placeholder="예: 4BAN3" autocapitalize="characters">
@@ -246,6 +246,7 @@ function wizardPanel() {
     <p class="muted" style="margin:6px 0 10px;font-size:14px">${N ? `마력 ${(N.xp - progress.xp).toLocaleString()} 더 모으면 <b style="color:var(--gold2)">${esc(N.name)}</b> → <b>${esc(N.wand)}</b>!` : '최고 등급 달성! 무지개 마법을 마음껏 쓰세요 🌈'}</p>
     <div class="wandrow">${TIERS.map((w, i) => `<button class="wandslot${i <= k ? ' got' : ''}${i === k ? ' now' : ''}" data-wand="${i}" title="${esc(w.name)} · ${esc(w.wand)}"><i style="background-image:url(assets/ui/${w.img}.webp)"></i><small>${i <= k ? esc(w.name.replace(' 마법사', '')) : '🔒 ' + w.xp.toLocaleString()}</small></button>`).join('')}</div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">지팡이를 누르면 그 등급의 마법진을 볼 수 있어요.</p>
+    <p style="margin:8px 0 0;font-size:14px;color:var(--gold2)">${progress.towerCleared >= 8 ? '👑 천자관의 대마법사 칭호를 받았어요!' : (towerOpen(8) ? '👑 먹구름 탑에서 까막눈 마법사를 물리치면 「천자관의 대마법사」 칭호를 받아요.' : '👑 일곱 탑을 모두 되찾으면 마지막 비밀이 밝혀져요…')}</p>
     <button class="btn ghost" id="introBtn" style="margin-top:10px;width:100%">📜 마법학교 이야기 다시 보기</button>
   </div>`;
 }
@@ -275,7 +276,7 @@ async function unlockSequence(n) {
     return;
   }
   if (!nTower) {   // 최종 결전 승리
-    cineBanner('👑 천자관을 구했다!', '진정한 대마법사가 되었어요', 3200); sfx.win();
+    cineBanner('👑 천자관을 구했다!', '천자관의 대마법사로 임명되었어요', 3200); sfx.win();
     for (let k = 0; k < 8; k++) setTimeout(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .7, 80, PAL[3]), k * 220);
     return;
   }

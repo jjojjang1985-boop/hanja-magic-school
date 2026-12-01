@@ -4,7 +4,7 @@ import { HANJA, TOWERS } from './data.js';
 
 const $ = s => document.querySelector(s);
 const root = $('#t');
-const RANKS = [[0, '견습'], [300, '초급'], [1000, '중급'], [2500, '상급'], [5000, '대마법사']];
+const RANKS = [[0, '견습'], [300, '초급'], [1000, '중급'], [2500, '상급'], [5000, '수석']];
 const rankName = xp => RANKS.filter(r => xp >= r[0]).pop()[1];
 const byC = Object.fromEntries(HANJA.map(h => [h.c, h]));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };

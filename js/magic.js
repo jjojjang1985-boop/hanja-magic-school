@@ -1,5 +1,5 @@
 // 마법 연출·효과음·이야기·마법사 등급
-import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011719';
+import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011738';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -37,7 +37,7 @@ export const TIERS = [
   { xp: 300, name: '초급 마법사', wand: '하늘 리본 지팡이', img: 'wand2', colors: ['#bfe6ff', '#7fb0f0', '#ffffff'], glow: '#7fb0f0', perk: '마법진 두 겹 + 하늘빛 별 마법탄' },
   { xp: 1000, name: '중급 마법사', wand: '초승달 지팡이', img: 'wand3', colors: ['#e6c8ff', '#c58cff', '#ffffff'], glow: '#c58cff', perk: '한자 룬 고리가 도는 마법진' },
   { xp: 2500, name: '상급 마법사', wand: '황금 붓 지팡이', img: 'wand4', colors: ['#fff2b8', '#ffd977', '#f2c14e', '#ffffff'], glow: '#ffd977', perk: '황금 마법진 + 번쩍이는 십자 별빛' },
-  { xp: 5000, name: '대마법사', wand: '무지개 별 지팡이', img: 'wand5', colors: ['#ff6b6b', '#ffb36b', '#ffe39a', '#5fd39b', '#7fb0f0', '#c58cff', '#ffffff'], glow: '#ffffff', perk: '무지개 마법진 + 무지개 혜성' },
+  { xp: 5000, name: '수석 마법사', wand: '무지개 별 지팡이', img: 'wand5', colors: ['#ff6b6b', '#ffb36b', '#ffe39a', '#5fd39b', '#7fb0f0', '#c58cff', '#ffffff'], glow: '#ffffff', perk: '무지개 마법진 + 무지개 혜성' },
 ];
 export const tierOf = xp => { let k = 0; TIERS.forEach((t, i) => { if (xp >= t.xp) k = i; }); return k; };
 
@@ -146,7 +146,7 @@ export const PROLOGUE = [
   { img: 'story1', text: '한자 마법이 살아 숨 쉬는 곳, 천자관 마법학교. 학교를 둘러싼 일곱 개의 탑에는 신비한 한자 마법 카드 50장이 반짝이고 있었어요.' },
   { img: 'story2', text: '그런데 어느 밤, 보랏빛 회오리바람이 휘몰아쳐 카드가 모두 흩어져 버렸어요! 카드를 주운 탑의 수호자들은 카드의 마력에 취해 탑 문을 꽁꽁 잠가 버렸지요.' },
   { img: 'story3', who: '붓꼬리 교장 선생님', text: '부엉! {name} 견습 마법사, 이 지팡이를 받거라. 한자의 뜻과 소리, 곧 ‘주문’을 알아야 카드의 힘을 깨울 수 있단다.' },
-  { img: 'story3', who: '붓꼬리 교장 선생님', text: '카드를 익히고, 주문을 외우고, 마법진을 그려서 수호자들을 물리치고 카드를 되찾아 오렴. 마력을 모을수록 지팡이도 점점 더 멋지게 자란단다!' },
+  { img: 'story3', who: '붓꼬리 교장 선생님', text: '카드를 익히고, 주문을 외우고, 마법진을 그려서 수호자들을 물리치고 카드를 되찾아 오렴. 마력이 쌓일수록 지팡이도 더 강력해지고, 더 크고 강한 마법진을 펼칠 수 있게 된단다!' },
   { img: 'story4', text: '지팡이를 꼭 쥔 {name}의 모험이 시작돼요. 첫 번째 목적지는 숫자의 탑! 자, 출발!' },
 ];
 export const TOWER_STORY = {
