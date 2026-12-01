@@ -136,10 +136,10 @@ function draw() {
       el('td', 'num', (r.xp || 0).toLocaleString()), el('td', 'num', `${(r.cards || []).length} / ✨${(r.shiny || []).length}`));
     const tw = el('td'); const box = el('div', 'tw');
     TOWERS.forEach(t => {
-      const stars = [1, 2, 3, 4, 5].map(s => (r.stars || {})[`${t.id}-${s}`] || 0);
+      const stars = [0, 1, 2, 3, 4, 5].map(s => (r.stars || {})[`${t.id}-${s}`] || 0);
       const done = stars.filter(x => x > 0).length, perfect = stars.every(x => x === 3);
-      const i = el('i', done === 5 ? (perfect ? 's3' : 's2') : done ? 's1' : '');
-      i.title = `${t.name}: ${done}/5단계`; box.append(i);
+      const i = el('i', done === 6 ? (perfect ? 's3' : 's2') : done ? 's1' : '');
+      i.title = `${t.name}: ${done}/6단계`; box.append(i);
     });
     tw.append(box); tr.append(tw);
     const wr = el('td', 'wr');

@@ -88,6 +88,22 @@ main{position:relative;max-width:1100px;margin:0 auto;padding:16px max(16px,env(
 .meter i{display:block;height:100%;background:linear-gradient(90deg,#7fb0f0,#c58cff,#ffd977);transition:width .3s}
 .howto{background:#ffffff12;border-radius:14px;padding:10px 14px;font-size:16px}
 
+/* ⓪ 플래시카드 */
+.flashwrap{display:grid;gap:14px;justify-items:center}
+.fcard{width:min(300px,78vw);aspect-ratio:3/4;perspective:1000px;transition:transform .25s,opacity .25s}
+.fcard.out{transform:translateX(60px) rotate(8deg);opacity:0}
+.fcard .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.fcard.up .in{transform:rotateY(180deg)}
+.fcard .f1,.fcard .f2{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;background:var(--paper);color:var(--paperInk);border:4px solid var(--gold);box-shadow:0 10px 30px #0008,0 0 30px #f2c14e44;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;overflow:hidden}
+.fcard .f1 .hz{font-size:clamp(110px,30vw,170px);line-height:1}
+.fcard .f1 small{color:#8a7f6b;font-size:14px}
+.fcard .f2{transform:rotateY(180deg)}
+.fcard .f2 img{width:62%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.fcard .f2 .hz.sm{font-size:90px;line-height:1}
+.fcard .f2 b{font-family:var(--fun);font-weight:400;font-size:36px;color:#b4471f}
+.fcard .f2 i{font-style:normal;font-size:15px;color:#6b6152}
+.fcard .f2 p{margin:0;font-size:15px;text-align:center;color:#3a3326}
+
 /* ① 짝맞추기 */
 .mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:640px;margin:0 auto;width:100%}
 .mcard{aspect-ratio:3/4;perspective:800px}

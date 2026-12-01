@@ -19,7 +19,8 @@ const store = {
   set(k, v) { try { localStorage.setItem('hms-' + k, JSON.stringify(v)); } catch (e) {} },
 };
 const STAGES = [
-  { n: 1, name: '봉인된 카드', icon: '🃏', how: '뒤집힌 카드를 두 장씩 열어 한자와 그 한자의 모습(또는 훈음)을 짝지어요.' },
+  { n: 0, name: '카드 익히기', icon: '📖', how: '카드를 눌러 뒤집어 훈음을 확인하고, 알면 "알아요", 모르면 "아직 몰라요"를 눌러요. 모르는 카드는 다시 나와요.' },
+  { n: 1, name: '봉인된 카드', icon: '🃏', how: '뒤집힌 카드를 두 장씩 열어 한자 카드와 훈음 카드를 짝지어요.' },
   { n: 2, name: '주문 외우기', icon: '🔮', how: '내려오는 정령의 한자를 보고 알맞은 주문(훈음)을 눌러 마법을 쏴요. 하트 3개!' },
   { n: 3, name: '마법진 그리기', icon: '✍️', how: '획순에 맞게 한 획씩 써서 마법진을 완성해요. 틀리면 깜빡이는 획을 따라 써요.' },
   { n: 4, name: '합체 마법', icon: '✨', how: '낱말의 빈칸에 들어갈 한자 카드를 순서대로 눌러 합체 마법을 완성해요.' },
@@ -175,7 +176,7 @@ function renderTitle() {
 /* ---------- 탑 지도 ---------- */
 let unwatch = null, rankRows = [];
 function towerOpen(t) { return t === 1 || (progress.stars[`${t - 1}-5`] || 0) > 0; }
-function stageOpen(t, s) { return towerOpen(t) && (s === 1 || (progress.stars[`${t}-${s - 1}`] || 0) > 0); }
+function stageOpen(t, s) { return towerOpen(t) && (s === 0 || (progress.stars[`${t}-${s - 1}`] || 0) > 0 || (progress.stars[`${t}-${s}`] || 0) > 0); }
 const starStr = n => n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '☆☆☆';
 function renderMap() {
   stopStage(); updateTop();
@@ -252,12 +253,12 @@ function renderDeck() {
 let cleanup = [];
 function stopStage() { cleanup.forEach(f => { try { f(); } catch (e) {} }); cleanup = []; }
 function head(t, s, extra = '') {
-  const T = TOWERS[t - 1], S = STAGES[s - 1];
+  const T = TOWERS[t - 1], S = STAGES.find(x => x.n === s);
   return `<div class="ghead"><h2>${S.icon} ${esc(T.name)} · ${s}단계 ${esc(S.name)}</h2>${extra}</div><div class="howto">${esc(S.how)}</div>`;
 }
 function startStage(t, s) {
   stopStage(); updateTop();
-  [stageMemory, stageSpell, stageDraw, stageFuse, stageBoss][s - 1](t, s);
+  [stageFlash, stageMemory, stageSpell, stageDraw, stageFuse, stageBoss][s](t, s);
   scrollTo({ top: 0, behavior: 'smooth' });
 }
 function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
@@ -267,7 +268,7 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
   if (s === 5 && stars > 0) progress.towerCleared = Math.max(progress.towerCleared, t);
   save(); flushNow();
   if (stars > 0) { sfx.win(); burst(innerWidth / 2, innerHeight / 3, 90); }
-  const next = s < 5 ? [t, s + 1] : t < 7 ? [t + 1, 1] : null;
+  const next = s < 5 ? [t, s + 1] : t < 7 ? [t + 1, 0] : null;
   const msg = stars === 0 ? '아쉬워요! 다시 도전하면 할 수 있어요.' : s === 5 ? (t < 7 ? `수호자를 물리쳤어요! ${esc(TOWERS[t].name)}이 열렸어요!` : '일곱 탑을 모두 지켜냈어요! 진정한 대마법사!') : '잘했어요! 다음 단계가 열렸어요.';
   app.innerHTML = `<section class="result panel">
     <h2 style="font-size:30px;color:var(--gold2)">${stars ? '마법 성공!' : '마력 부족…'}</h2>
@@ -286,6 +287,67 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
   if ($('#next')) $('#next').onclick = () => startStage(...next);
 }
 
+/* ---------- ⓪ 마법 카드 익히기 (플래시카드) ---------- */
+function stageFlash(t, s) {
+  const g = groupOf(t);
+  let deck = shuffle(g), known = 0, firstKnown = 0, flipped = false, gained = 0, alive = true;
+  const seen = new Set();
+  cleanup.push(() => { alive = false; document.removeEventListener('keydown', onKey); });
+  app.innerHTML = `<section class="game">${head(t, s, `<span class="combo" id="fk">외운 카드 0 / ${g.length}</span>`)}
+    <div class="meter"><i id="fm" style="width:0"></i></div>
+    <div class="flashwrap">
+      <button class="fcard" id="fc" aria-label="카드 뒤집기"><div class="in"><div class="f1"></div><div class="f2"></div></div></button>
+      <div class="muted center" id="left"></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn ghost" id="no" disabled>🤔 아직 몰라요</button>
+        <button class="btn" id="yes" disabled>😊 알아요</button>
+      </div>
+    </div></section>`;
+  const fc = $('#fc');
+  function show() {
+    if (!alive) return;
+    if (!deck.length) {
+      const ratio = firstKnown / g.length;
+      return finish(t, s, ratio >= .8 ? 3 : ratio >= .5 ? 2 : 1, gained, [], `<p class="muted">처음부터 알았던 카드 ${firstKnown}/${g.length}장 · 이제 모두 외웠어요!</p>`);
+    }
+    const h = deck[0]; flipped = false;
+    fc.classList.remove('up');
+    const w = h.words[0];
+    fc.querySelector('.f1').innerHTML = `<span class="hz">${h.c}</span><small>눌러서 뒤집기</small>`;
+    fc.querySelector('.f2').innerHTML = `
+      ${h.img ? `<img src="assets/cards/${String(h.img).padStart(2, '0')}.webp" alt="${esc(h.pw)}">` : `<span class="hz sm">${h.c}</span>`}
+      <b>${esc(hunEum(h))}</b>${h.alt ? `<i>${esc(h.alt)}</i>` : ''}
+      <p>${esc(w[0])}(${esc(w[1])}) — ${esc(w[2])}</p>`;
+    $('#yes').disabled = $('#no').disabled = true;
+    $('#left').textContent = `남은 카드 ${deck.length}장${seen.has(h.c) ? ' · 다시 나온 카드예요!' : ''}`;
+  }
+  function flip() {
+    if (flipped) { fc.classList.toggle('up'); return; }
+    flipped = true; fc.classList.add('up'); sfx.flip(); speak(hunEum(deck[0]));
+    $('#yes').disabled = $('#no').disabled = false;
+  }
+  function judge(ok) {
+    if (!flipped) return;
+    const h = deck.shift();
+    if (ok) {
+      known++; if (!seen.has(h.c)) firstKnown++;
+      const gx = seen.has(h.c) ? 5 : 10; gained += gx; addXp(gx, fc);
+      sfx.ok(); burst(...centerOf(fc), 24);
+      $('#fk').textContent = `외운 카드 ${known} / ${g.length}`;
+      $('#fm').style.width = (known / g.length * 100) + '%';
+    } else {
+      seen.add(h.c); sfx.flip();
+      deck.splice(Math.min(2, deck.length), 0, h);   // 두 장 뒤에 다시 나와요
+    }
+    seen.add(h.c);
+    fc.classList.add('out'); setTimeout(() => { fc.classList.remove('out'); show(); }, 260);
+  }
+  function onKey(e) { if (e.key === ' ') { e.preventDefault(); flip(); } else if (e.key === 'ArrowRight') judge(true); else if (e.key === 'ArrowLeft') judge(false); }
+  fc.onclick = flip; $('#yes').onclick = () => judge(true); $('#no').onclick = () => judge(false);
+  document.addEventListener('keydown', onKey);
+  show();
+}
+
 /* ---------- ① 봉인된 카드 찾기 ---------- */
 function stageMemory(t, s) {
   const chars = pick(groupOf(t), 6);
@@ -293,8 +355,7 @@ function stageMemory(t, s) {
   let open = [], misses = 0, done = 0, gained = 0, lock = false; const fresh = [];
   app.innerHTML = `<section class="game">${head(t, s, '<span class="combo" id="mv">틀린 짝 0</span>')}
     <div class="mgrid">${deck.map((d, i) => `<button class="mcard" data-i="${i}" aria-label="카드 ${i + 1}"><div class="in"><div class="b">✦</div><div class="f">${
-      d.kind === 'c' ? `<span class="hz">${d.h.c}</span>` :
-      d.h.img ? `<img src="assets/cards/${String(d.h.img).padStart(2, '0')}.webp" alt="${esc(d.h.pw)}">` : `<span class="t">${esc(hunEum(d.h))}</span>`
+      d.kind === 'c' ? `<span class="hz">${d.h.c}</span>` : `<span class="t">${esc(hunEum(d.h))}</span>`
     }</div></div></button>`).join('')}</div></section>`;
   app.querySelectorAll('.mcard').forEach(b => b.onclick = async () => {
     const i = +b.dataset.i;
