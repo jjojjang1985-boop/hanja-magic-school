@@ -131,7 +131,7 @@ function renderTitle() {
   app.innerHTML = `
   <section class="title">
     <div class="center">
-      <div class="mascot" style="background-image:url(assets/ui/mascot.png)" role="img" aria-label="붓 꼬리 부엉이 마스코트"></div>
+      <div class="mascot" style="background-image:url(assets/ui/mascot.webp)" role="img" aria-label="붓 꼬리 부엉이 마스코트"></div>
     </div>
     <div class="panel join">
       <div class="logo"><small>8급 한자 50자</small>천자관<br>한자 마법학교</div>
@@ -186,7 +186,7 @@ function renderMap() {
       ${TOWERS.map(t => {
         const g = groupOf(t.id), open = towerOpen(t.id);
         return `${t.id > 1 ? `<div class="path${open ? ' on' : ''}" id="path${t.id}"><i></i></div>` : ''}<article class="tower${open ? '' : ' locked'}${progress.justUnlocked === t.id ? ' sealed' : ''}" id="tw${t.id}" style="border-color:${open ? t.color + '88' : ''}">
-          <div class="bg" style="background-image:url(assets/ui/tower${t.id}.png)"></div>
+          <div class="bg" style="background-image:url(assets/ui/tower${t.id}.webp)"></div>
           <div>
             <h3>${t.id}. ${esc(t.name)}</h3>
             <div class="chars">${g.map(h => h.c).join('')}</div>
@@ -461,7 +461,7 @@ function stageSpell(t, s) {
   cleanup.push(() => { alive = false; cancelAnimationFrame(raf); clearTimeout(timer); });
   app.innerHTML = `<section class="game">${head(t, s, '<span class="hearts big" id="hearts">❤️❤️❤️</span>')}
     <div class="row" style="justify-content:space-between"><span class="combo" id="combo">콤보 0</span><span class="fever" id="fever"></span><span class="muted" id="cnt">1 / ${N}</span></div>
-    <div class="hunt" id="hunt" style="--bg:url(assets/ui/tower${t}.png)">
+    <div class="hunt" id="hunt" style="--bg:url(assets/ui/tower${t}.webp)">
       <div class="order" id="order"></div>
       <div class="tbar"><i id="tbar"></i></div>
       <div class="bubbles" id="bubbles"></div>
@@ -737,12 +737,12 @@ function stageBoss(t, s) {
   cleanup.push(() => { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); document.querySelectorAll('.cine').forEach(x => x.remove()); });
   const weighted = () => { const pool = []; g.forEach(h => { const w = 1 + Math.min(4, progress.wrong[h.c] || 0); for (let k = 0; k < w; k++) pool.push(h); }); return pool[Math.floor(Math.random() * pool.length)]; };
   app.innerHTML = `<section class="game bossgame">${head(t, s, '<span class="hearts big" id="hearts">❤️❤️❤️</span>')}
-    <div class="battle" id="battle" style="--bg:url(assets/ui/tower${t}.png)">
+    <div class="battle" id="battle" style="--bg:url(assets/ui/tower${t}.webp)">
       <div class="bfield" id="bf"></div>
       <div class="bossarea">
         <div class="bossname">${esc(T.boss)} <span id="phase"></span></div>
         <div class="hp big"><i id="hp" style="width:100%"></i><b id="hpt">${HPMAX} / ${HPMAX}</b></div>
-        <div class="boss2" id="boss" style="background-image:url(assets/ui/boss${t}.png)" role="img" aria-label="${esc(T.boss)}"></div>
+        <div class="boss2" id="boss" style="background-image:url(assets/ui/boss${t}.webp)" role="img" aria-label="${esc(T.boss)}"></div>
         <div class="charge"><i id="charge"></i><span>공격 준비</span></div>
       </div>
       <div class="hero"><div class="wand" id="wand2"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5"/><circle cx="50" cy="50" r="32" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M50 14 L81 68 L19 68 Z M50 86 L19 32 L81 32 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div></div>
@@ -779,7 +779,7 @@ function stageBoss(t, s) {
   async function intro() {
     boss.style.visibility = 'hidden';
     const c = document.createElement('div'); c.className = 'cine';
-    c.innerHTML = `<div class="cbg"></div><div class="cboss" style="background-image:url(assets/ui/boss${t}.png)"></div>
+    c.innerHTML = `<div class="cbg"></div><div class="cboss" style="background-image:url(assets/ui/boss${t}.webp)"></div>
       <div class="ctext"><small>${esc(T.name)}의 수호자</small><b>${esc(T.boss)}</b></div><div class="cskip">화면을 누르면 건너뛰어요</div>`;
     document.body.appendChild(c);
     let skipped = false; c.onclick = () => { skipped = true; };

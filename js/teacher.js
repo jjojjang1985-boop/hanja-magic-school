@@ -23,7 +23,7 @@ async function main() {
 
 function renderLogin() {
   root.innerHTML = `<section class="panel" style="max-width:560px;margin:10vh auto;text-align:center">
-    <div class="mascot" style="width:160px;background-image:url(assets/ui/mascot.png)"></div>
+    <div class="mascot" style="width:160px;background-image:url(assets/ui/mascot.webp)"></div>
     <h1 style="font-size:34px;margin:18px 0 6px;color:var(--gold2)">천자관 선생님 화면</h1>
     <p class="muted">구글 계정으로 들어와 반을 만들고, 학생들의 진도와 순위를 실시간으로 봐요.</p>
     <button class="btn" id="g">Google로 로그인</button><p class="muted" id="e" style="color:var(--red)"></p></section>`;
