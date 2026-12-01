@@ -299,7 +299,7 @@ function renderDeck() {
   app.querySelectorAll('.card').forEach(b => b.onclick = () => {
     const h = byC[b.dataset.c];
     if (!progress.cards.includes(h.c)) return toast('아직 봉인된 카드예요. 탑의 1단계에서 찾아보세요!');
-    toast(`<b class="hz">${h.c}</b> ${esc(hunEum(h))}${h.alt ? ' / ' + esc(h.alt) : ''}<br>${esc(h.origin)}`, 5000);
+    toast(`<b class="hz">${h.c}</b> ${esc(hunEum(h))}<br>${esc(h.origin)}`, 5000);
     speak(hunEum(h));
   });
 }
@@ -372,7 +372,7 @@ function stageFlash(t, s) {
     fc.querySelector('.f1').innerHTML = `<span class="hz">${h.c}</span><small>눌러서 뒤집기</small>`;
     fc.querySelector('.f2').innerHTML = `
       ${h.img ? `<img src="assets/cards/${String(h.img).padStart(2, '0')}.webp" alt="${esc(h.pw)}">` : `<span class="hz sm">${h.c}</span>`}
-      <b>${esc(hunEum(h))}</b>${h.alt ? `<i>${esc(h.alt)}</i>` : ''}
+      <b>${esc(hunEum(h))}</b>
       <p>${esc(w[0])}(${esc(w[1])}) — ${esc(w[2])}</p>`;
     $('#yes').disabled = $('#no').disabled = true;
     $('#left').textContent = `남은 카드 ${deck.length}장${seen.has(h.c) ? ' · 다시 나온 카드예요!' : ''}`;
