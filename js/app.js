@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011850';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011850';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011850';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011850';
+import { HANJA, TOWERS } from './data.js?v=12011858';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011858';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011858';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011858';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -85,13 +85,24 @@ const sfx = {
   hit() { play('hit'); },
 };
 setSoundGetter(() => soundOn);
+// 기기에 깔린 한국어 목소리 중 가장 자연스러운 것을 골라요 (신경망 목소리 우선)
+let koVoice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang));
+  const score = v => /natural|online|neural/i.test(v.name) ? 5 : /sunhi|injoon|hyunsu|yuna|google/i.test(v.name) ? 4 : /siri|enhanced|premium/i.test(v.name) ? 3 : v.localService ? 1 : 2;
+  koVoice = vs.sort((x, y) => score(y) - score(x))[0] || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
 function speak(text) {
   if (!soundOn || !('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 1.05; u.pitch = 1.2;
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = .92; u.pitch = 1;
+    if (koVoice) u.voice = koVoice;
     speechSynthesis.speak(u);
   } catch (e) {}
+}
 }
 
 /* ---------- 연출 (엔진은 fx.js) ---------- */
