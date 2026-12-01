@@ -322,6 +322,20 @@ function stageMemory(t, s) {
 }
 
 /* ---------- ② 주문 외우기 ---------- */
+const PAL = [
+  ['#bfe6ff', '#7fb0f0', '#ffffff', '#9fd4ff'],            // 1~2콤보: 하늘빛
+  ['#e6c8ff', '#c58cff', '#ffffff', '#a974ff'],            // 3~4콤보: 보랏빛
+  ['#fff2b8', '#ffd977', '#f2c14e', '#ff9f6b', '#ffffff'], // 5~9콤보: 금빛
+  ['#ff6b6b', '#ffb36b', '#ffe39a', '#5fd39b', '#7fb0f0', '#c58cff', '#ffffff'], // 10+: 무지개
+];
+const palOf = c => PAL[c >= 10 ? 3 : c >= 5 ? 2 : c >= 3 ? 1 : 0];
+// 꼬리 달린 불꽃 입자
+function sparkle(x, y, colors, n = 6, spread = 2.5) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (fx.width !== innerWidth * devicePixelRatio) { fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio; }
+  for (let i = 0; i < n; i++) parts.push({ x: x * devicePixelRatio, y: y * devicePixelRatio, vx: (Math.random() - .5) * spread, vy: (Math.random() - .5) * spread + 1, life: 25 + Math.random() * 20, c: colors[i % colors.length], s: (1.5 + Math.random() * 3) * devicePixelRatio });
+  if (!fxRun) { fxRun = true; requestAnimationFrame(stepFx); }
+}
 function stageSpell(t, s) {
   const g = groupOf(t), N = 12;
   const queue = []; while (queue.length < N) queue.push(...shuffle(g)); queue.length = N;
@@ -329,10 +343,16 @@ function stageSpell(t, s) {
   cleanup.push(() => { alive = false; clearTimeout(timer); });
   app.innerHTML = `<section class="game">${head(t, s, '<span class="hearts" id="hearts">❤️❤️❤️</span>')}
     <div class="row" style="justify-content:space-between"><span class="combo" id="combo">콤보 0</span><span class="muted" id="cnt">1 / ${N}</span></div>
-    <div class="meter"><i id="mana" style="width:0"></i></div>
-    <div class="arena" id="arena" style="background-image:url(assets/ui/tower${t}.png)"></div>
+    <div class="meter mana"><i id="mana" style="width:0"></i><span>대마법까지</span></div>
+    <div class="arena" id="arena" style="background-image:url(assets/ui/tower${t}.png)">
+      <div class="field" id="field"></div>
+      <div class="wand" id="wand"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5"/><circle cx="50" cy="50" r="32" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M50 14 L81 68 L19 68 Z M50 86 L19 32 L81 32 Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+      <div class="flash" id="flash"></div>
+    </div>
     <div class="spells" id="spells"></div></section>`;
-  const arena = $('#arena');
+  const arena = $('#arena'), field = $('#field'), wand = $('#wand');
+  const setTier = () => { const c = palOf(combo)[1]; wand.style.color = c; arena.style.setProperty('--glow', c); };
+  setTier();
   function round() {
     if (!alive) return;
     if (i >= N || hearts <= 0) {
@@ -343,38 +363,104 @@ function stageSpell(t, s) {
     $('#cnt').textContent = `${i + 1} / ${N}`;
     const others = pick((g.length >= 4 ? g : HANJA).filter(x => x.c !== h.c), 3);
     const opts = shuffle([h, ...others]);
-    arena.innerHTML = `<div class="spirit" id="sp"><span class="hz">${h.c}</span></div>`;
-    const sp = $('#sp'), H = arena.clientHeight - 120, dur = Math.max(4500, 8000 - combo * 250);
+    const lane = 20 + Math.random() * 60;
+    field.innerHTML = `<div class="spirit" id="sp" style="left:${lane}%"><span class="hz">${h.c}</span></div>`;
+    const sp = $('#sp'), H = arena.clientHeight - 190, dur = Math.max(4500, 8000 - combo * 250);
     requestAnimationFrame(() => { sp.style.transition = `top ${dur}ms linear`; sp.style.top = H + 'px'; });
+    // 내려오는 정령 꼬리 반짝이
+    const trail = setInterval(() => { if (!sp.isConnected || sp.classList.contains('hit')) return clearInterval(trail); const [x, y] = centerOf(sp); sparkle(x, y - 40, ['#ffe39a', '#fff'], 2, 1.2); }, 120);
+    cleanup.push(() => clearInterval(trail));
     $('#spells').innerHTML = opts.map(o => `<button class="spell" data-c="${o.c}">${esc(hunEum(o))}</button>`).join('');
     let answered = false;
     const answer = async (btn) => {
-      if (answered || !alive) return; answered = true; clearTimeout(timer);
+      if (answered || !alive) return; answered = true; clearTimeout(timer); clearInterval(trail);
       const ok = btn && btn.dataset.c === h.c;
       document.querySelectorAll('.spell').forEach(b => { b.disabled = true; if (b.dataset.c === h.c) b.classList.add('ok'); });
+      // 정령을 그 자리에 멈춤
+      const top = getComputedStyle(sp).top; sp.style.transition = 'none'; sp.style.top = top;
       if (ok) {
         right++; combo++; best = Math.max(best, combo);
-        const bolt = document.createElement('div'); bolt.className = 'bolt'; arena.appendChild(bolt);
-        sp.style.transition = 'none'; sp.style.top = getComputedStyle(sp).top; sp.classList.add('hit');
-        sfx.ok(); if (combo >= 3) sfx.combo(combo); speak(hunEum(h)); burst(...centerOf(sp), 26);
+        const pal = palOf(combo); setTier();
+        await castSpell(sp, pal);
+        if (!alive) return;
+        sp.classList.add('hit'); sfx.hit(); sfx.ok(); if (combo >= 3) sfx.combo(combo);
+        speak(hunEum(h));
+        const [x, y] = centerOf(sp);
+        burst(x, y, 50 + combo * 4, pal);
+        ring(field, sp, pal[1], 0); ring(field, sp, pal[0], 120);
+        flash(pal[0], .35); shake(arena, combo >= 5 ? 10 : 6);
+        spellText(field, sp, `${hunEum(h)}!`, pal[1]);
         const gx = 10 + Math.min(combo, 10) * 2; gained += gx; addXp(gx, sp);
-        if (combo > 0 && combo % 5 === 0) { toast(`🔥 ${combo}콤보! 대마법 발동! 보너스 +30`); gained += 30; addXp(30, arena); burst(innerWidth / 2, innerHeight / 2, 80); }
+        if (combo % 5 === 0) bigMagic(pal);
       } else {
         if (btn) btn.classList.add('no');
-        hearts--; combo = 0; addWrong(h.c); sp.classList.add('miss'); sfx.no();
+        hearts--; combo = 0; setTier(); addWrong(h.c);
+        sp.classList.add('miss'); arena.classList.remove('hurt'); void arena.offsetWidth; arena.classList.add('hurt'); sfx.no();
         toast(`<b class="hz">${h.c}</b>의 주문은 "${esc(hunEum(h))}"예요!`);
       }
       $('#hearts').textContent = '❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(3 - Math.max(0, hearts));
-      $('#combo').textContent = `콤보 ${combo}`;
-      $('#mana').style.width = Math.min(100, combo % 5 * 20 + (combo && combo % 5 === 0 ? 100 : 0)) + '%';
+      const cb = $('#combo'); cb.textContent = combo ? `콤보 ${combo} ${combo >= 10 ? '🌈' : combo >= 5 ? '🔥' : combo >= 3 ? '✨' : ''}` : '콤보 0';
+      cb.classList.remove('pump'); void cb.offsetWidth; if (combo) cb.classList.add('pump');
+      $('#mana').style.width = (combo % 5) * 20 + '%';
       save();
-      await sleep(ok ? 700 : 1500); i++; round();
+      await sleep(ok ? 900 : 1500); i++; round();
     };
     document.querySelectorAll('.spell').forEach(b => b.onclick = () => answer(b));
     timer = setTimeout(() => answer(null), dur + 100);
   }
+  // 바닥 마법진에서 정령까지 날아가는 마법 구슬
+  function castSpell(sp, pal) {
+    return new Promise(res => {
+      const ar = arena.getBoundingClientRect(), w = wand.getBoundingClientRect(), s2 = sp.getBoundingClientRect();
+      const x0 = w.left + w.width / 2 - ar.left, y0 = w.top + w.height / 2 - ar.top;
+      const x1 = s2.left + s2.width / 2 - ar.left, y1 = s2.top + s2.height / 2 - ar.top;
+      wand.classList.remove('cast'); void wand.offsetWidth; wand.classList.add('cast');
+      const orb = document.createElement('div'); orb.className = 'orb';
+      orb.style.background = `radial-gradient(circle,#fff 0 30%,${pal[1]} 55%,transparent 72%)`;
+      orb.style.boxShadow = `0 0 30px 10px ${pal[1]}`;
+      field.appendChild(orb);
+      const T = 320, t0 = performance.now(), cx = (x0 + x1) / 2 + (Math.random() - .5) * 160;
+      const step = now => {
+        const k = Math.min(1, (now - t0) / T), e = k * k * (3 - 2 * k);
+        const x = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * cx + e * e * x1;
+        const y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * (y0 + y1) / 2.2 + e * e * y1;
+        orb.style.transform = `translate(${x - 22}px,${y - 22}px) scale(${1 + e * .4})`;
+        sparkle(ar.left + x, ar.top + y, pal, 5, 2);
+        if (k < 1 && alive) requestAnimationFrame(step); else { orb.remove(); res(); }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  function bigMagic(pal) {
+    toast(`🌟 ${combo}콤보! 대마법 발동! 보너스 +30`, 2200);
+    gained += 30; addXp(30, arena); sfx.win();
+    flash('#ffffff', .8);
+    const ar = arena.getBoundingClientRect();
+    for (let k = 0; k < 14; k++) setTimeout(() => {
+      const m = document.createElement('div'); m.className = 'meteor';
+      m.style.left = (Math.random() * 100) + '%'; m.style.background = `linear-gradient(${pal[k % pal.length]},transparent)`;
+      field.appendChild(m); setTimeout(() => m.remove(), 900);
+      burst(ar.left + Math.random() * ar.width, ar.top + ar.height * (.4 + Math.random() * .5), 18, PAL[3]);
+    }, k * 70);
+    const big = document.createElement('div'); big.className = 'bigspell'; big.textContent = '대마법 발동!';
+    field.appendChild(big); setTimeout(() => big.remove(), 1400);
+  }
   setTimeout(round, 400);
 }
+function ring(field, sp, color, delay) {
+  setTimeout(() => {
+    const r = document.createElement('div'); r.className = 'shock';
+    r.style.left = sp.style.left; r.style.top = (parseFloat(sp.style.top) + 55) + 'px'; r.style.borderColor = color; r.style.boxShadow = `0 0 24px ${color}`;
+    field.appendChild(r); setTimeout(() => r.remove(), 700);
+  }, delay);
+}
+function spellText(field, sp, text, color) {
+  const d = document.createElement('div'); d.className = 'spelltext'; d.textContent = text;
+  d.style.left = sp.style.left; d.style.top = Math.max(10, parseFloat(sp.style.top) - 30) + 'px'; d.style.setProperty('--tc', color);
+  field.appendChild(d); setTimeout(() => d.remove(), 1100);
+}
+function flash(color, a) { const f = $('#flash'); if (!f) return; f.style.background = color; f.animate([{ opacity: a }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); }
+function shake(el, px) { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; el.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-px}px,${px / 2}px)` }, { transform: `translate(${px}px,${-px / 2}px)` }, { transform: `translate(${-px / 2}px,0)` }, { transform: 'translate(0,0)' }], { duration: 320 }); }
 
 /* ---------- ③ 마법진 그리기 ---------- */
 let strokeData = null;
