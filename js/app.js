@@ -146,6 +146,7 @@ function renderTitle() {
         <div class="row"><button class="btn" id="joinBtn" type="submit">🪄 입학하기</button>
         <button class="btn ghost" id="soloBtn" type="button">혼자 연습하기</button></div>
       </form>
+      <p style="margin:16px 0 0;text-align:right"><a href="teacher.html" style="color:var(--soft);font-size:14px">👩‍🏫 선생님 화면</a></p>
     </div>
   </section>`;
   $('#joinForm').onsubmit = async e => {
