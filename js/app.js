@@ -312,7 +312,7 @@ function stageFlash(t, s) {
     }
     const h = deck[0]; flipped = false;
     fc.classList.remove('up');
-    const w = h.words[0];
+    const Lr = learnedSet(t); const w = h.words.find(x => [...x[1]].every(c => !byC[c] || Lr.has(c))) || h.words[0];
     fc.querySelector('.f1').innerHTML = `<span class="hz">${h.c}</span><small>눌러서 뒤집기</small>`;
     fc.querySelector('.f2').innerHTML = `
       ${h.img ? `<img src="assets/cards/${String(h.img).padStart(2, '0')}.webp" alt="${esc(h.pw)}">` : `<span class="hz sm">${h.c}</span>`}
@@ -591,14 +591,18 @@ async function stageDraw(t, s) {
 
 /* ---------- ④ 합체 마법 ---------- */
 const TRAPS = { '六月': '六月은 "육월"이 아니라 "유월"로 읽어요!', '十月': '十月은 "십월"이 아니라 "시월"로 읽어요!' };
+// t번째 탑까지 배운 한자
+const learnedSet = t => new Set(TOWERS.slice(0, t).flatMap(x => groupOf(x.id).map(h => h.c)));
+const learnedArr = t => [...learnedSet(t)];
+// t번째 탑의 낱말: 이 탑의 한자가 들어 있고, 50자 중 나머지 한자도 모두 이미 배운 낱말만
+const ALLWORDS = (() => { const seen = new Set(), out = []; for (const h of HANJA) for (const [k, hj, m] of h.words) {
+  if (seen.has(hj) || ![...hj].every(isHanja) || [...hj].length !== [...k].length) continue; seen.add(hj); out.push({ k, hj, m }); } return out; })();
 function wordsOf(t) {
-  const g = groupOf(t), seen = new Set(), out = [];
-  for (const h of g) for (const [k, hj, m] of h.words) {
-    if (seen.has(hj) || ![...hj].every(isHanja) || [...hj].length !== [...k].length) continue;
-    seen.add(hj); out.push({ k, hj, m, src: h.c });
-  }
-  return out;
+  const L = learnedSet(t), G = new Set(groupOf(t).map(h => h.c));
+  return ALLWORDS.filter(w => { const cs = [...w.hj]; return cs.some(c => G.has(c)) && cs.every(c => !byC[c] || L.has(c)); })
+    .map(w => ({ ...w, src: [...w.hj].find(c => G.has(c)) }));
 }
+const wordsUpTo = t => TOWERS.slice(0, t).flatMap(x => wordsOf(x.id));
 function stageFuse(t, s) {
   const words = pick(wordsOf(t), 6);
   const gChars = groupOf(t).map(h => h.c);
@@ -612,7 +616,7 @@ function stageFuse(t, s) {
     const blanks = hj.map((c, i) => byC[c] ? i : -1).filter(i => i >= 0);
     let bi = 0;
     const need = [...new Set(blanks.map(i => hj[i]))];
-    const extra = pick([...gChars, ...pick(ALL, 6)].filter(c => !need.includes(c)), Math.max(3, 6 - need.length));
+    const extra = pick([...gChars, ...pick(learnedArr(t), 6)].filter(c => !need.includes(c)), Math.max(3, 6 - need.length));
     const tiles = shuffle([...need, ...new Set(extra)]).slice(0, Math.max(need.length + 3, 6));
     $('#wc').textContent = `${wi + 1} / ${words.length}`;
     $('#fuse').innerHTML = `
@@ -665,13 +669,13 @@ function stageBoss(t, s) {
     if (type === 1) return { h, q: `"${esc(hunEum(h))}"의 한자는?`, ans: h.c, opts: shuffle([h.c, ...others(3).map(x => x.c)]), hz: true };
     const ws = words.filter(w => [...w.hj].includes(h.c)); const w = ws.length ? ws[Math.floor(Math.random() * ws.length)] : pick(words, 1)[0];
     if (type === 2) {
-      const L = [...w.k].length; const wrongs = pick(wordsOf(t).concat(...TOWERS.map(x => wordsOf(x.id))).filter(x => [...x.k].length === L && x.k !== w.k).map(x => x.k), 8);
+      const L = [...w.k].length; const wrongs = pick(wordsUpTo(t).filter(x => [...x.k].length === L && x.k !== w.k).map(x => x.k), 8);
       const traps = w.hj === '六月' ? ['육월'] : w.hj === '十月' ? ['십월'] : [];
       return { h: byC[w.src], q: `<span class="big">${w.hj}</span>바르게 읽은 것은?`, ans: w.k, opts: shuffle([w.k, ...[...new Set([...traps, ...wrongs])].slice(0, 3)]), hz: false };
     }
     const hj = [...w.hj]; const bi = hj.findIndex(c => byC[c]); const c = hj[bi];
     const shown = hj.map((x, i) => i === bi ? '□' : x).join('');
-    return { h: byC[c], q: `${esc(w.k)} (${esc(w.m)})<span class="big">${shown}</span>□에 들어갈 한자는?`, ans: c, opts: shuffle([c, ...pick(ALL.filter(x => !hj.includes(x)), 3)]), hz: true };
+    return { h: byC[c], q: `${esc(w.k)} (${esc(w.m)})<span class="big">${shown}</span>□에 들어갈 한자는?`, ans: c, opts: shuffle([c, ...pick((g.length >= 4 ? g.map(x => x.c) : learnedArr(t)).filter(x => !hj.includes(x)), 3)]), hz: true };
   }
   function ask() {
     if (!alive) return;
