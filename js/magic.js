@@ -1,5 +1,5 @@
 // 마법 연출·효과음·이야기·마법사 등급
-import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011801';
+import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011805';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -145,8 +145,8 @@ export function darkHit(x, y, shakeEl) {
 export const PROLOGUE = [
   { img: 'story1', text: '천자관 마법학교를 둘러싼 일곱 개의 결계탑. 탑마다 한자 카드로 그린 마법진이 빛나고, 일곱 마법진이 이어져 학교를 지키는 커다란 결계가 되었어요.' },
   { img: 'story2', text: '그런데 어느 밤, 보랏빛 회오리바람이 몰아쳐 카드 50장이 모두 흩어져 버렸어요! 마법진이 꺼지고 결계가 깨지자, 그 틈으로 나쁜 마법사의 부하들이 쳐들어와 일곱 탑을 차지해 버렸지요.' },
-  { img: 'story2', text: '그날 밤, 부엉이 교장 붓꼬리 선생님은 결계를 지키려다 회오리 속에서 날아온 어둠의 마법에 그만 맞고 말았어요. 마력이 크게 약해져서, 이제 혼자 힘으로는 탑을 되찾을 수 없게 되었지요.' },
-  { img: 'story3', who: '붓꼬리 교장 선생님', text: '부엉… 콜록콜록. {name} 견습 마법사, 와 주었구나. 보다시피 내 마력이 많이 약해졌단다. 그래서 너에게 부탁이 있어.' },
+  { img: 'hurt', text: '그날 밤, 부엉이 교장 붓꼬리 선생님은 결계를 지키려다 회오리 속에서 날아온 어둠의 마법에 그만 맞고 말았어요. 마력이 크게 약해져서, 이제 혼자 힘으로는 탑을 되찾을 수 없게 되었지요.' },
+  { img: 'hurt', who: '붓꼬리 교장 선생님', text: '부엉… 콜록콜록. {name} 견습 마법사, 와 주었구나. 보다시피 내 마력이 많이 약해졌단다. 그래서 너에게 부탁이 있어.' },
   { img: 'story3', who: '붓꼬리 교장 선생님', text: '이 지팡이를 받거라. 한자의 뜻과 소리, 곧 ‘주문’을 알아야 카드의 힘을 깨울 수 있단다.' },
   { img: 'story3', who: '붓꼬리 교장 선생님', text: '흩어진 카드를 모아 주문을 익히고, 탑을 차지한 부하 대장들을 물리쳐 마법진을 다시 켜 다오. 일곱 마법진이 모두 켜지면 결계도 되살아날 거란다. 마력이 쌓일수록 지팡이도 더 강력해진단다!' },
   { img: 'story4', text: '지팡이를 꼭 쥔 {name}의 모험이 시작돼요. 첫 번째 목적지는 숫자의 탑! 자, 출발!' },
