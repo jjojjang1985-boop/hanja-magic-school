@@ -1,5 +1,5 @@
 // 마법 연출·효과음·이야기·마법사 등급
-import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011859';
+import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011903';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -30,6 +30,24 @@ export function play(name, o = {}) {
   } catch (e) {}
 }
 ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, audioInit, { once: true, capture: true }));
+
+/* ---------- 배경음악 (HoliznaCC0, CC0) ---------- */
+let bgm = null, bgmWant = null;
+export function playBgm(name, vol = .45) {
+  stopBgm(0); bgmWant = name;
+  if (!soundOk()) return;
+  const a = new Audio(`assets/bgm/${name}.mp3`); a.loop = true; a.volume = 0; bgm = a;
+  const fadeIn = () => { let v = 0; const iv = setInterval(() => { if (bgm !== a) return clearInterval(iv); v = Math.min(vol, v + .03); a.volume = v; if (v >= vol) clearInterval(iv); }, 80); };
+  a.play().then(fadeIn).catch(() => {   // 자동 재생이 막히면 첫 터치 때 시작
+    const go = () => { if (bgm === a) a.play().then(fadeIn).catch(() => {}); };
+    addEventListener('pointerdown', go, { once: true, capture: true });
+  });
+}
+export function stopBgm(ms = 900) {
+  const a = bgm; bgm = null; bgmWant = null; if (!a) return;
+  if (!ms) { a.pause(); return; }
+  const step = a.volume / (ms / 60); const iv = setInterval(() => { a.volume = Math.max(0, a.volume - step); if (a.volume <= 0.01) { clearInterval(iv); a.pause(); } }, 60);
+}
 
 /* ---------- 마법사 등급과 지팡이 ---------- */
 export const TIERS = [
@@ -193,8 +211,9 @@ export const BOSS_WIN = {
 };
 
 // 그림 넘기는 이야기 (타자 효과). slides: [{img, text, who}] → 끝나면 resolve
-export function storyPlayer(slides, { name = '', finalBtn = '모험 시작!' } = {}) {
+export function storyPlayer(slides, { name = '', finalBtn = '모험 시작!', music = 'intro' } = {}) {
   return new Promise(resolve => {
+    if (music) playBgm(music);
     const d = document.createElement('div'); d.className = 'story';
     d.innerHTML = `<div class="simg"></div><div class="sglow"></div>
       <button class="sskip" type="button">건너뛰기 ⏭</button>
@@ -203,7 +222,7 @@ export function storyPlayer(slides, { name = '', finalBtn = '모험 시작!' } =
     document.body.appendChild(d); document.body.classList.add('cinema');
     let i = -1, typing = null, full = '';
     const img = d.querySelector('.simg'), who = d.querySelector('.swho'), tx = d.querySelector('.stext'), next = d.querySelector('.snext'), dots = d.querySelector('.sdots');
-    const end = () => { clearInterval(typing); d.classList.add('out'); document.body.classList.remove('cinema'); setTimeout(() => d.remove(), 500); resolve(); };
+    const end = () => { clearInterval(typing); if (music) stopBgm(); d.classList.add('out'); document.body.classList.remove('cinema'); setTimeout(() => d.remove(), 500); resolve(); };
     const show = () => {
       i++; if (i >= slides.length) return end();
       const s = slides[i]; play('page', { vol: .7 });

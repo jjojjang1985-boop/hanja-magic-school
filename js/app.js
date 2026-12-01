@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011859';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011859';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011859';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011859';
+import { HANJA, TOWERS } from './data.js?v=12011903';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011903';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011903';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011903';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -133,7 +133,7 @@ function updateTop() {
   $('#soundBtn').textContent = soundOn ? '🔊' : '🔇';
 }
 $('#homeBtn').onclick = () => { stopStage(); renderMap(); };
-$('#soundBtn').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); updateTop(); if (soundOn) sfx.ok(); };
+$('#soundBtn').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); updateTop(); if (soundOn) sfx.ok(); else { stopBgm(0); try { speechSynthesis.cancel(); } catch (e) {} } };
 
 /* ---------- 시작: 입학 ---------- */
 function renderTitle() {
@@ -213,7 +213,7 @@ function renderMap() {
   $('#deckBtn').onclick = renderDeck;
   app.querySelectorAll('[data-tale]').forEach(b => b.onclick = e => { e.stopPropagation(); towerIntro(+b.dataset.tale); });
   app.querySelectorAll('[data-wand]').forEach(b => b.onclick = () => previewCircle(+b.dataset.wand));
-  if ($('#endingBtn')) $('#endingBtn').onclick = () => storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶' });
+  if ($('#endingBtn')) $('#endingBtn').onclick = () => storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶', music: 'ending' });
   $('#introBtn').onclick = async () => { await storyPlayer(PROLOGUE, { name: profile.nickname, finalBtn: '지도로 ▶' }); };
   setTimeout(showPendingRank, 300);
   $('#leaveBtn').onclick = async () => { await flushNow(); profile = null; store.set('profile', null); if (unwatch) { unwatch(); unwatch = null; } renderTitle(); };
@@ -287,7 +287,7 @@ function towerSheet(t) {
   d.querySelector('.tsclose').onclick = close;
   d.querySelectorAll('.stage[data-t]').forEach(b => b.onclick = () => { d.remove(); startStage(+b.dataset.t, +b.dataset.s); });
   if (d.querySelector('[data-tale2]')) d.querySelector('[data-tale2]').onclick = () => towerIntro(t);
-  if (d.querySelector('#endingBtn2')) d.querySelector('#endingBtn2').onclick = () => { d.remove(); storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶' }); };
+  if (d.querySelector('#endingBtn2')) d.querySelector('#endingBtn2').onclick = () => { d.remove(); storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶', music: 'ending' }); };
 }
 function finalCard() {
   const open = towerOpen(8), st = progress.stars['8-5'] || 0, done = progress.towerCleared >= 8;
@@ -348,7 +348,7 @@ async function unlockSequence(n) {
     cineBanner('🛡️ 일곱 마법진이 모두 켜졌다!', '그런데… 하늘이 어두워진다', 2400); await sleep(2400);
     play('roar'); quake(document.body, .6);
     document.body.classList.remove('cinema');
-    await storyPlayer(REVEAL, { name: profile.nickname, finalBtn: '먹구름 탑으로! ▶' });
+    await storyPlayer(REVEAL, { name: profile.nickname, finalBtn: '먹구름 탑으로! ▶', music: 'reveal' });
     renderMap();
     setTimeout(() => { const f = $('#tw8'); if (f) { f.classList.add('awaken'); play('boom', { vol: .6 }); quake($('#wmap'), .5); } }, 400);
     return;
@@ -1089,7 +1089,7 @@ function stageBoss(t, s) {
     burst(...centerOf(chest), 120, ['#ffe39a', '#f2c14e', '#fff', '#ff9f6b']);
     popText(bf, ...posOf(chest), `보물 +${bonus} 마력!`, 'label');
     await sleep(1600);
-    if (FIN) { await storyPlayer(ENDING, { name: profile.nickname, finalBtn: '결과 보기 ▶' }); }
+    if (FIN) { await storyPlayer(ENDING, { name: profile.nickname, finalBtn: '결과 보기 ▶', music: 'ending' }); }
     const stars = FIN ? (hearts >= 4 ? 3 : hearts >= 2 ? 2 : 1) : hearts;
     cleanup = keep; finish(t, s, stars, gained, [], `<p class="muted">${esc(T.boss)}을(를) 물리치고 카드를 되찾았어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
   }
