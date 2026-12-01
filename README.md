@@ -21,3 +21,4 @@
   - rubberduck: 80 CC0 RPG SFX (주문, 수호자 소리, 보석, 책)
   - JaggedStone: Magic Spell SFX (기 모으기, 주문)
 - 그림(탑, 수호자, 이야기, 지팡이): Canva로 직접 만든 그림
+- 결계 지도 그림: 선생님이 Gemini(나노바나나)로 만든 그림 → `assets/ui/worldmap.webp`

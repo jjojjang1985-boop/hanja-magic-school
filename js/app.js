@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011805';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011805';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011805';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011805';
+import { HANJA, TOWERS } from './data.js?v=12011822';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011822';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011822';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011822';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -188,24 +188,7 @@ function renderMap() {
   stopStage(); updateTop();
   app.innerHTML = `
   <section class="mapwrap">
-    <div class="towers">
-      ${barrierBar()}
-      ${TOWERS.map(t => {
-        const g = groupOf(t.id), open = towerOpen(t.id);
-        return `${t.id > 1 ? `<div class="path${open ? ' on' : ''}" id="path${t.id}"><i></i></div>` : ''}<article class="tower${open ? '' : ' locked'}${progress.justUnlocked === t.id ? ' sealed' : ''}" id="tw${t.id}" style="border-color:${open ? t.color + '88' : ''}">
-          <div class="bg" style="background-image:url(assets/ui/tower${t.id}.webp)"></div>
-          <div>
-            <h3>${t.id}. ${esc(t.name)} ${open ? `<button class="talebtn" data-tale="${t.id}" title="탑 이야기 보기">📜</button>` : ''}</h3>
-            <div class="chars">${g.map(h => h.c).join('')}</div>
-            <div class="stages">${STAGES.map(s => {
-              const k = `${t.id}-${s.n}`, st = progress.stars[k] || 0, op = stageOpen(t.id, s.n);
-              return `<button class="stage${op ? ' open' : ''}${s.n === 5 ? ' bs' : ''}" data-t="${t.id}" data-s="${s.n}" ${op ? '' : 'disabled'} aria-label="${t.name} ${s.n}단계 ${s.name}">
-                <b>${s.icon} ${s.n}</b><i>${starStr(st)}</i></button>`;
-            }).join('')}</div>
-          </div></article>`;
-      }).join('')}
-      ${finalCard()}
-    </div>
+    <div class="towers">${worldMap()}</div>
     <aside class="side">
       ${wizardPanel()}
       <div class="panel rank"><h3>🏆 우리 반 마력 순위</h3><ol id="rankList"><li class="muted" style="display:block">${profile.classCode ? '불러오는 중…' : '혼자 연습 중이에요. 반 코드로 입학하면 순위가 보여요.'}</li></ol></div>
@@ -215,7 +198,8 @@ function renderMap() {
       </div>
     </aside>
   </section>`;
-  app.querySelectorAll('.stage[data-t]').forEach(b => b.onclick = () => startStage(+b.dataset.t, +b.dataset.s));
+  app.querySelectorAll('.wnode[data-node]').forEach(b => b.onclick = () => { if (b.classList.contains('locked')) { toast('앞의 탑을 먼저 되찾아야 열려요! 🔒'); return; } towerSheet(+b.dataset.node); });
+  $('#wschool').onclick = () => storyPlayer(PROLOGUE, { name: profile.nickname, finalBtn: '지도로 ▶' });
   $('#deckBtn').onclick = renderDeck;
   app.querySelectorAll('[data-tale]').forEach(b => b.onclick = e => { e.stopPropagation(); towerIntro(+b.dataset.tale); });
   app.querySelectorAll('[data-wand]').forEach(b => b.onclick = () => previewCircle(+b.dataset.wand));
@@ -232,6 +216,68 @@ function barrierBar() {
   return `<div class="barrier${full ? ' full' : ''}"><b>🛡️ ${full ? '결계 완전 복구!' : `학교 결계 ${n} / 7`}</b>
     <div class="bseg">${TOWERS.map(t => `<i class="${(progress.stars[`${t.id}-5`] || 0) > 0 ? 'on' : ''}" style="--c:${t.color}" title="${esc(t.name)}"></i>`).join('')}</div>
     <small>${full ? '일곱 마법진이 이어져 천자관을 지키고 있어요.' : '부하 대장을 물리치면 그 탑의 마법진이 다시 켜져요.'}</small></div>`;
+}
+/* ---------- 결계 지도: 학교를 둘러싼 일곱 결계탑 ---------- */
+// 지도 그림(나노바나나) 속 탑 위치: 몸통(누르는 곳)과 꼭대기 마법진(빛줄기가 이어지는 곳), % 단위
+const BODY = { 1: [76.2, 29.7], 2: [90.3, 45.9], 3: [81.6, 77.3], 4: [51.4, 85.9], 5: [22.7, 75.1], 6: [10.3, 49.2], 7: [25.4, 29.7], 8: [51.4, 14] };
+const TOPS = { 1: [76.2, 15.1], 2: [90.8, 29.7], 3: [81.6, 60.5], 4: [51.4, 75.1], 5: [22.7, 63.2], 6: [10.3, 37.3], 7: [25.9, 16.2], 8: [51.4, 14] };
+const SCHOOL = [51.4, 48];
+const NODE = t => TOPS[t];
+const cleared = t => (progress.stars[`${t}-5`] || 0) > 0;
+function barrierSvg(fresh = 0) {
+  const C = SCHOOL; let h = '';
+  const full = progress.towerCleared >= 8;
+  if (full) h += `<circle class="dome${fresh === 9 ? ' new' : ''}" cx="${SCHOOL[0]}" cy="${SCHOOL[1]}" r="47"/>`;
+  TOWERS.forEach(t => {
+    if (!cleared(t.id)) return;
+    const [x, y] = NODE(t.id), nxt = t.id % 7 + 1, [x2, y2] = NODE(nxt);
+    h += `<line class="beam${fresh === t.id ? ' new' : ''}" style="--c:${t.color}" x1="${x}" y1="${y}" x2="${C[0]}" y2="${C[1]}"/>`;
+    if (cleared(nxt)) h += `<line class="edge${fresh === t.id || fresh === nxt ? ' new' : ''}" style="--c:${t.color}" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}"/>`;
+  });
+  return h;
+}
+function worldMap(fresh = 0) {
+  const n = barrierCount(), full = progress.towerCleared >= 8;
+  const nextT = TOWERS.find(t => towerOpen(t.id) && !cleared(t.id));
+  const fin = towerOpen(8), finDone = progress.towerCleared >= 8;
+  return `<div class="wmap${full ? ' full' : ''}${fin && !finDone ? ' storm' : ''}" id="wmap" style="background-image:url(assets/ui/worldmap.webp)">
+    <svg class="wlines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <g id="wbar" filter="url(#glow)">${barrierSvg(fresh)}</g>
+      ${fin && !finDone ? `<line class="darkbeam" x1="${SCHOOL[0]}" y1="${SCHOOL[1]}" x2="${BODY[8][0]}" y2="${BODY[8][1]}"/>` : ''}
+    </svg>
+    <button class="wschool" id="wschool" style="left:${SCHOOL[0]}%;top:${SCHOOL[1]}%" title="천자관 마법학교 (이야기 다시 보기)"><b>천자관</b></button>
+    ${TOWERS.map(t => {
+      const [x, y] = BODY[t.id], [tx, ty] = TOPS[t.id], open = towerOpen(t.id), done = [0, 1, 2, 3, 4, 5].filter(k => (progress.stars[`${t.id}-${k}`] || 0) > 0).length;
+      const cls = `${open ? '' : ' locked'}${cleared(t.id) ? ' lit' : ''}${nextT && nextT.id === t.id ? ' next' : ''}${progress.justUnlocked === t.id ? ' sealed' : ''}`;
+      return `<span class="wtop${cleared(t.id) ? ' lit' : ''}${fresh === t.id ? ' new' : ''}" style="left:${tx}%;top:${ty}%;--c:${t.color}">${t.id}</span>
+      <button class="wnode${cls}" id="tw${t.id}" data-node="${t.id}" style="left:${x}%;top:${y}%;--c:${t.color}" aria-label="${esc(t.name)}">
+        <span class="wlabel"><b>${esc(t.name)}</b><small>${open ? (cleared(t.id) ? '🛡️ 마법진 복구!' : `${done}/6 단계`) : '🔒 잠김'}</small></span>
+      </button>`;
+    }).join('')}
+    ${fin ? `<button class="wnode final${finDone ? ' lit' : ' next'}" id="tw8" data-node="8" style="left:${BODY[8][0]}%;top:${BODY[8][1]}%;--c:#8a5cff">
+        <i style="background-image:url(assets/ui/tower8.webp)"></i><span class="wlabel"><b>먹구름 탑</b><small>${finDone ? '👑 승리!' : '⚡ 최종 결전'}</small></span></button>` : ''}
+    <div class="wlegend"><b>🛡️ ${full ? '결계 완전 복구!' : `학교 결계 ${n} / 7`}</b><small>${full ? '일곱 마법진이 이어져 천자관을 지켜요' : n === 7 ? '⚡ 먹구름이 결계를 짓누르고 있어요!' : nextT ? `다음 목표: ${esc(nextT.name)}` : ''}</small></div>
+  </div>`;
+}
+function towerSheet(t) {
+  const T = TW(t), d = document.createElement('div'); d.className = 'tsheet';
+  const body = t === 8
+    ? `<div class="stages"><button class="stage open bs fin" data-t="8" data-s="5"><b>⚔️ 최종 결전</b><i>${starStr(progress.stars['8-5'] || 0)}</i></button>${progress.towerCleared >= 8 ? '<button class="stage open" id="endingBtn2"><b>🎬 엔딩</b><i>다시 보기</i></button>' : ''}</div>`
+    : `<div class="chars">${groupOf(t).map(h => h.c).join('')}</div>
+       <div class="stages">${STAGES.map(x => { const st = progress.stars[`${t}-${x.n}`] || 0, op = stageOpen(t, x.n);
+         return `<button class="stage${op ? ' open' : ''}${x.n === 5 ? ' bs' : ''}" data-t="${t}" data-s="${x.n}" ${op ? '' : 'disabled'}><b>${x.icon} ${x.n}</b><i>${starStr(st)}</i><em>${esc(x.name)}</em></button>`; }).join('')}</div>`;
+  d.innerHTML = `<div class="tscard" style="--c:${T.color};--bg:url(${AU(`assets/ui/tower${t}.webp`)})">
+    <div class="tstop"><button class="tsclose" aria-label="닫기">✕</button><small>${t === 8 ? '최종 결전' : `${t}번째 결계탑`}</small><h2>${esc(T.name)}</h2><span>${t === 8 ? '까막눈 마법사' : `부하 대장: ${esc(T.boss)}`}</span></div>
+    ${body}
+    ${t < 8 ? `<button class="btn ghost" data-tale2="${t}" style="width:100%;margin-top:10px">📜 이 탑의 이야기</button>` : ''}</div>`;
+  document.body.appendChild(d); play('page', { vol: .5 });
+  const close = () => { d.classList.add('out'); setTimeout(() => d.remove(), 250); };
+  d.onclick = e => { if (e.target === d) close(); };
+  d.querySelector('.tsclose').onclick = close;
+  d.querySelectorAll('.stage[data-t]').forEach(b => b.onclick = () => { d.remove(); startStage(+b.dataset.t, +b.dataset.s); });
+  if (d.querySelector('[data-tale2]')) d.querySelector('[data-tale2]').onclick = () => towerIntro(t);
+  if (d.querySelector('#endingBtn2')) d.querySelector('#endingBtn2').onclick = () => { d.remove(); storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶' }); };
 }
 function finalCard() {
   const open = towerOpen(8), st = progress.stars['8-5'] || 0, done = progress.towerCleared >= 8;
@@ -274,35 +320,45 @@ function towerIntro(t) {
     d.querySelector('button').onclick = () => { clearInterval(iv); d.classList.add('out'); setTimeout(() => d.remove(), 350); progress.seenTower = progress.seenTower || {}; progress.seenTower[t] = true; save(); res(); };
   });
 }
+async function lightBarrier(t) {   // 되찾은 탑에서 학교와 옆 탑으로 빛줄기
+  const g = $('#wbar'), node = $('#tw' + t), map = $('#wmap'); if (!g || !node) return;
+  map.scrollIntoView({ behavior: 'smooth', block: 'center' }); await sleep(600);
+  g.innerHTML = barrierSvg(t);
+  const [x, y] = centerOf(node); node.classList.add('flare');
+  play('circle'); play('bell', { vol: .6, when: .3 }); play('sparkle', { vol: .5, when: .5 });
+  spriteBurst(x, y, { n: 26, colors: [TW(t).color, '#ffe39a', '#fff'], tex: ['star_06', 'star_08'], speed: 1.6 });
+  shock(x, y, TW(t).color, { width: 12, speed: 18 });
+  await sleep(1500);
+}
 async function unlockSequence(n) {
-  const nTower = TOWERS[n - 1];
   delete progress.justUnlocked; store.set(progKey(), progress);
-  if (n === 8) {   // 일곱 탑 정복 → 범인 등장
-    play('roar'); quake(document.body, .6);
-    await storyPlayer(REVEAL, { name: profile.nickname, finalBtn: '먹구름 탑으로! ▶' });
-    renderMap(); setTimeout(() => { const f = $('#tw8'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.classList.add('awaken'); play('bell'); } }, 400);
-    return;
-  }
-  if (!nTower) {   // 최종 결전 승리
-    cineBanner('👑 천자관을 구했다!', '천자관의 대마법사로 임명되었어요', 3200); sfx.win();
-    for (let k = 0; k < 8; k++) setTimeout(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .7, 80, PAL[3]), k * 220);
-    return;
-  }
-  const tw = $('#tw' + n), path = $('#path' + n);
-  if (!tw) return;
   document.body.classList.add('cinema');
-  tw.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  await sleep(800);
-  if (path) { path.classList.add('lit'); tone(330, .5, 'sine', .08); tone(495, .6, 'sine', .07, .3); }
-  await sleep(1000);
+  if (n <= 8) await lightBarrier(n - 1);
+  if (n === 8) {   // 일곱 탑 정복 → 범인 등장
+    cineBanner('🛡️ 일곱 마법진이 모두 켜졌다!', '그런데… 하늘이 어두워진다', 2400); await sleep(2400);
+    play('roar'); quake(document.body, .6);
+    document.body.classList.remove('cinema');
+    await storyPlayer(REVEAL, { name: profile.nickname, finalBtn: '먹구름 탑으로! ▶' });
+    renderMap();
+    setTimeout(() => { const f = $('#tw8'); if (f) { f.classList.add('awaken'); play('boom', { vol: .6 }); quake($('#wmap'), .5); } }, 400);
+    return;
+  }
+  if (n === 9) {   // 최종 결전 승리 → 결계 완전 복구
+    const g = $('#wbar'); $('#wmap').scrollIntoView({ behavior: 'smooth', block: 'center' }); await sleep(600);
+    if (g) g.innerHTML = barrierSvg(9);
+    play('rankup'); play('sparkle', { when: .4 });
+    cineBanner('👑 결계 완전 복구!', '천자관의 대마법사로 임명되었어요', 3200);
+    for (let k = 0; k < 8; k++) setTimeout(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .7, 80, PAL[3]), k * 220);
+    await sleep(3200); document.body.classList.remove('cinema'); return;
+  }
+  const tw = $('#tw' + n); if (!tw) { document.body.classList.remove('cinema'); return; }
   tw.classList.add('breaking'); for (let k = 0; k < 5; k++) tone(700 + k * 80, .05, 'square', .05, k * .1);
   await sleep(650);
-  const r = tw.getBoundingClientRect();
-  burst(r.right - 30, r.top + 28, 70, ['#ffe39a', '#f2c14e', '#fff', '#b9831d']);
+  const [x, y] = centerOf(tw);
+  burst(x, y, 70, ['#ffe39a', '#f2c14e', '#fff', TW(n).color]);
   tw.classList.remove('sealed', 'breaking'); tw.classList.add('awaken');
-  sfx.win(); flashScreen('#fff7d6', .7);
-  for (let k = 0; k < 4; k++) setTimeout(() => burst(r.left + Math.random() * r.width, r.top + Math.random() * r.height, 50, PAL[2]), 200 + k * 180);
-  cineBanner('🏰 새로운 탑이 열렸다!', nTower.name, 2600);
+  sfx.win(); flashScreen('#fff7d6', .5);
+  cineBanner('🏰 새로운 결계탑이 열렸다!', TW(n).name, 2600);
   await sleep(2600);
   document.body.classList.remove('cinema');
 }
