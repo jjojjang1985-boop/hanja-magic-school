@@ -1,5 +1,5 @@
 // 마법 연출·효과음·이야기·마법사 등급
-import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011657';
+import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011719';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -158,9 +158,35 @@ export const TOWER_STORY = {
   6: { text: '나라 카드를 지키던 거북 장군이 성문을 굳게 닫고 아무도 들여보내지 않아요.', boss: '멈춰라! 나라의 주문을 아는 마법사만 지나갈 수 있다!' },
   7: { text: '마지막 탑! 크기·색·때 카드를 삼킨 무지개 카멜레온이 온 세상의 색을 뒤죽박죽 바꾸고 있어요.', boss: '알록달록~ 마지막 대결이야. 진짜 대마법사인지 보여 줘!' },
 };
+export const FINAL = { id: 8, name: '먹구름 탑', g: '50자 전체', boss: '까막눈 마법사', color: '#8a5cff' };
+TOWER_STORY[8] = { text: '까막눈 마법사가 세운 먹구름 탑. 그 안에는 지금까지 배운 50자의 힘이 모두 갇혀 있어요.', boss: '크크크… 50자를 모두 기억하는 꼬마가 있을 리 없지! 모두 까막눈이 되어라!' };
+// 수호자를 이긴 뒤 흘리는 단서 (복선)
+export const BOSS_HINT = {
+  1: '그런데 말이야… 까만 깃털 망토를 두른 마법사가 이 카드를 휙 던져 주고 갔어.',
+  2: '그날 밤 하늘에서 까악까악, 까마귀 울음소리가 들렸어. 그다음에 카드가 쏟아졌지.',
+  3: '회오리바람 한가운데에 까만 그림자가 서 있었어. 보라색 지팡이를 들고 있었지.',
+  4: '까마귀 깃털 하나가 떨어져 있었어. 야옹… 나는 까마귀가 무서워.',
+  5: '그 마법사가 이렇게 중얼거렸어. 「모두 까막눈으로 만들어 주마…」',
+  6: '성벽 위에서 봤다! 그 마법사는 먹구름 쪽으로 날아갔다!',
+  7: '조심해! 먹구름이 몰려오고 있어. 회오리바람을 일으킨 진짜 범인이 나타날 거야!',
+};
+export const REVEAL = [
+  { img: 'reveal', text: '일곱 번째 카드를 되찾는 순간, 하늘이 새까맣게 변했어요. 까악! 까악! 까마귀 떼가 보랏빛 회오리를 타고 몰려왔어요.' },
+  { img: 'reveal', who: '까막눈 마법사', face: 'boss8', text: '크크크… 제법이구나, 꼬마 마법사 {name}. 회오리바람을 일으킨 건 바로 나, 까막눈 마법사다!' },
+  { img: 'reveal', who: '까막눈 마법사', face: 'boss8', text: '세상 사람들을 모두 글 못 읽는 까막눈으로 만들어서, 한자 마법을 나 혼자 차지할 테다! 먹구름 탑에서 기다리마!' },
+  { img: 'tower8', text: '까막눈 마법사는 학교 위에 먹구름 탑을 세우고 사라졌어요. 그 안에는 지금까지 되찾은 50자의 힘이 모두 갇혀 버렸어요.' },
+  { img: 'tower8', who: '붓꼬리 교장 선생님', text: '부엉! 지금까지 익힌 모든 주문을 떠올리렴. 50자를 모두 아는 마법사만 까막눈 마법사를 이길 수 있단다!' },
+];
+export const ENDING = [
+  { img: 'ending', text: '까막눈 마법사의 지팡이가 똑 부러지자, 보랏빛 회오리가 거꾸로 돌기 시작했어요. 흩어졌던 카드 50장과 정령들이 반짝반짝 학교로 돌아왔어요!' },
+  { img: 'ending', who: '까막눈 마법사', face: 'boss8', text: '으아아… 내 까막눈 마법이! …사실 나도 한자를 읽고 싶었어. 아무도 가르쳐 주지 않아서 심술이 났던 거야.' },
+  { img: 'ending', who: '붓꼬리 교장 선생님', text: '부엉! 그럼 이제부터 천자관에서 함께 배우면 되지. {name}, 오늘부터 너는 천자관의 대마법사란다!' },
+  { img: 'ending', text: '이렇게 천자관 마법학교에 다시 한자의 빛이 가득해졌어요. 축하해요, 대마법사 {name}! 👑' },
+];
 export const BOSS_WIN = {
   1: '으악, 졌다! 약속대로 숫자 카드는 돌려줄게!', 2: '내가 졌어! 이제 낮과 밤이 또렷해. 자연의 카드를 돌려줄게.', 3: '바람보다 빠르구나, 내가 졌어! 방향 카드를 가져가!',
   4: '야옹, 내가 졌다냥! 등불이 다시 환해졌어. 가족 카드를 돌려줄게~', 5: '에헴… 내가 졌군! 약속대로 교실 문을 활짝 열어 주지.', 6: '내가 지다니! 진정한 마법사로구나. 성문을 열어라!', 7: '내가 졌어! 세상의 색이 제자리로 돌아왔어. 넌 진짜 대마법사야!',
+  8: '으윽… 내가 지다니! 내 지팡이가…!',
 };
 
 // 그림 넘기는 이야기 (타자 효과). slides: [{img, text, who}] → 끝나면 resolve
@@ -181,7 +207,8 @@ export function storyPlayer(slides, { name = '', finalBtn = '모험 시작!' } =
       const prev = img.querySelector('i'); const n = document.createElement('i');
       n.style.backgroundImage = `url(assets/story/${s.img}.webp)`; img.appendChild(n);
       if (prev && prev.dataset.img === s.img) { n.remove(); } else { n.dataset.img = s.img; requestAnimationFrame(() => n.classList.add('on')); if (prev) setTimeout(() => prev.remove(), 900); }
-      who.textContent = s.who || ''; who.hidden = !s.who; d.classList.toggle('owl', !!s.who);
+      who.textContent = s.who || ''; who.hidden = !s.who; d.classList.toggle('owl', !!s.who); d.classList.toggle('villain', !!s.face);
+      d.style.setProperty('--face', `url(${new URL(`assets/ui/${s.face || 'mascot'}.webp`, document.baseURI).href})`);
       full = s.text.replaceAll('{name}', name); tx.textContent = ''; let k = 0;
       clearInterval(typing); typing = setInterval(() => { k += 1; tx.textContent = full.slice(0, k); if (k % 3 === 0) play('gem', { vol: .08, rate: 1.6 }); if (k >= full.length) clearInterval(typing); }, RM() ? 1 : 38);
       next.textContent = i === slides.length - 1 ? finalBtn : '다음 ▶';

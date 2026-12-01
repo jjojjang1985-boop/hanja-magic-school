@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011657';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011657';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, rankUpCeremony, previewCircle } from './magic.js?v=12011657';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011657';
+import { HANJA, TOWERS } from './data.js?v=12011719';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011719';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011719';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011719';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -15,7 +15,8 @@ const byC = Object.fromEntries(HANJA.map(h => [h.c, h]));
 const ALL = HANJA.map(h => h.c);
 const AU = p => new URL(p, document.baseURI).href;  // CSS 변수 속 그림 주소는 절대 주소로
 const hunEum = h => `${h.hun} ${h.eum}`;
-const groupOf = t => HANJA.filter(h => h.g === TOWERS[t - 1].g);
+const groupOf = t => t === 8 ? HANJA.slice() : HANJA.filter(h => h.g === TOWERS[t - 1].g);
+const TW = t => t === 8 ? FINAL : TOWERS[t - 1];
 const isHanja = ch => /[㐀-鿿豈-﫿]/.test(ch);
 const store = {
   get(k, d) { try { const v = localStorage.getItem('hms-' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -116,7 +117,7 @@ function updateTop() {
   const bar = $('#topbar');
   bar.hidden = !profile;
   if (!profile) return;
-  $('#meName').innerHTML = `<i class="mywand" style="background-image:url(assets/ui/${TIERS[tierOf(progress.xp)].img}.webp)"></i>${esc(profile.nickname)}`;
+  $('#meName').innerHTML = `<i class="mywand" style="background-image:url(assets/ui/${TIERS[tierOf(progress.xp)].img}.webp)"></i>${progress.towerCleared >= 8 ? '👑 ' : ''}${esc(profile.nickname)}`;
   $('#meRank').textContent = `${rankName(progress.xp)} · 카드 ${progress.cards.length}/50`;
   $('#xpVal').textContent = progress.xp.toLocaleString();
   $('#soundBtn').textContent = soundOn ? '🔊' : '🔇';
@@ -180,7 +181,7 @@ async function enterGame() {
 
 /* ---------- 탑 지도 ---------- */
 let unwatch = null, rankRows = [];
-function towerOpen(t) { return t === 1 || (progress.stars[`${t - 1}-5`] || 0) > 0; }
+function towerOpen(t) { if (t === 8) return (progress.stars['7-5'] || 0) > 0; return t === 1 || (progress.stars[`${t - 1}-5`] || 0) > 0; }
 function stageOpen(t, s) { return towerOpen(t) && (s === 0 || (progress.stars[`${t}-${s - 1}`] || 0) > 0 || (progress.stars[`${t}-${s}`] || 0) > 0); }
 const starStr = n => n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '☆☆☆';
 function renderMap() {
@@ -202,6 +203,7 @@ function renderMap() {
             }).join('')}</div>
           </div></article>`;
       }).join('')}
+      ${finalCard()}
     </div>
     <aside class="side">
       ${wizardPanel()}
@@ -216,11 +218,23 @@ function renderMap() {
   $('#deckBtn').onclick = renderDeck;
   app.querySelectorAll('[data-tale]').forEach(b => b.onclick = e => { e.stopPropagation(); towerIntro(+b.dataset.tale); });
   app.querySelectorAll('[data-wand]').forEach(b => b.onclick = () => previewCircle(+b.dataset.wand));
+  if ($('#endingBtn')) $('#endingBtn').onclick = () => storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶' });
   $('#introBtn').onclick = async () => { await storyPlayer(PROLOGUE, { name: profile.nickname, finalBtn: '지도로 ▶' }); };
   setTimeout(showPendingRank, 300);
   $('#leaveBtn').onclick = async () => { await flushNow(); profile = null; store.set('profile', null); if (unwatch) { unwatch(); unwatch = null; } renderTitle(); };
   startRanking();
   if (progress.justUnlocked) unlockSequence(progress.justUnlocked);
+}
+function finalCard() {
+  const open = towerOpen(8), st = progress.stars['8-5'] || 0, done = progress.towerCleared >= 8;
+  return `<div class="path final${open ? ' on' : ''}" id="path8"><i></i></div>
+    <article class="tower finalt${open ? '' : ' locked'}" id="tw8">
+      <div class="bg" style="background-image:url(assets/ui/tower8.webp)"></div>
+      <div>
+        <h3>${open ? '🌩️ 먹구름 탑 · 최종 결전' : '❓ ??? 의 탑'}</h3>
+        <p class="muted" style="margin:4px 0 8px;font-size:14px">${done ? '👑 까막눈 마법사를 물리치고 천자관을 구했어요!' : open ? '회오리바람을 일으킨 범인, 까막눈 마법사가 기다려요. 50자 전체 대결!' : '일곱 탑을 모두 되찾으면 정체가 밝혀져요…'}</p>
+        ${open ? `<div class="stages"><button class="stage open bs fin" data-t="8" data-s="5" aria-label="최종 결전"><b>⚔️ 최종 결전</b><i>${starStr(st)}</i></button>${done ? '<button class="stage open fin2" id="endingBtn"><b>🎬 엔딩</b><i>다시 보기</i></button>' : ''}</div>` : ''}
+      </div></article>`;
 }
 function wizardPanel() {
   const k = tierOf(progress.xp), T = TIERS[k], N = TIERS[k + 1];
@@ -254,8 +268,14 @@ function towerIntro(t) {
 async function unlockSequence(n) {
   const nTower = TOWERS[n - 1];
   delete progress.justUnlocked; store.set(progKey(), progress);
-  if (!nTower) {   // 일곱 탑 모두 정복
-    cineBanner('👑 일곱 탑 모두 정복!', '진정한 대마법사가 되었어요', 3200); sfx.win();
+  if (n === 8) {   // 일곱 탑 정복 → 범인 등장
+    play('roar'); quake(document.body, .6);
+    await storyPlayer(REVEAL, { name: profile.nickname, finalBtn: '먹구름 탑으로! ▶' });
+    renderMap(); setTimeout(() => { const f = $('#tw8'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.classList.add('awaken'); play('bell'); } }, 400);
+    return;
+  }
+  if (!nTower) {   // 최종 결전 승리
+    cineBanner('👑 천자관을 구했다!', '진정한 대마법사가 되었어요', 3200); sfx.win();
     for (let k = 0; k < 8; k++) setTimeout(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .7, 80, PAL[3]), k * 220);
     return;
   }
@@ -349,12 +369,12 @@ function renderDeck() {
 let cleanup = [];
 function stopStage() { cleanup.forEach(f => { try { f(); } catch (e) {} }); cleanup = []; }
 function head(t, s, extra = '') {
-  const T = TOWERS[t - 1], S = STAGES.find(x => x.n === s);
-  return `<div class="ghead"><h2>${S.icon} ${esc(T.name)} · ${s}단계 ${esc(S.name)}</h2>${extra}</div><div class="howto">${esc(S.how)}</div>`;
+  const T = TW(t), S = STAGES.find(x => x.n === s);
+  return `<div class="ghead"><h2>${t === 8 ? '🌩️ 먹구름 탑 · 최종 결전' : `${S.icon} ${esc(T.name)} · ${s}단계 ${esc(S.name)}`}</h2>${extra}</div><div class="howto">${esc(S.how)}</div>`;
 }
 async function startStage(t, s) {
   stopStage(); updateTop();
-  if (!(progress.seenTower && progress.seenTower[t])) await towerIntro(t);
+  if (t < 8 && !(progress.seenTower && progress.seenTower[t])) await towerIntro(t);
   [stageFlash, stageMemory, stageSpell, stageDraw, stageFuse, stageBoss][s](t, s);
   scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -366,7 +386,7 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
   save(); flushNow();
   if (stars > 0) { sfx.win(); burst(innerWidth / 2, innerHeight / 3, 90); }
   const next = s < 5 ? [t, s + 1] : t < 7 ? [t + 1, 0] : null;
-  const msg = stars === 0 ? '아쉬워요! 다시 도전하면 할 수 있어요.' : s === 5 ? (t < 7 ? `수호자를 물리쳤어요! ${esc(TOWERS[t].name)}이 열렸어요!` : '일곱 탑을 모두 지켜냈어요! 진정한 대마법사!') : '잘했어요! 다음 단계가 열렸어요.';
+  const msg = stars === 0 ? '아쉬워요! 다시 도전하면 할 수 있어요.' : s === 5 ? (t < 7 ? `수호자를 물리쳤어요! ${esc(TOWERS[t].name)}이 열렸어요!` : t === 7 ? '일곱 탑을 모두 되찾았어요! 그런데… 하늘이 점점 어두워져요!' : '까막눈 마법사를 물리치고 천자관을 구했어요! 👑') : '잘했어요! 다음 단계가 열렸어요.';
   app.innerHTML = `<section class="result panel">
     <h2 style="font-size:30px;color:var(--gold2)">${stars ? '마법 성공!' : '마력 부족…'}</h2>
     <div class="stars">${[1, 2, 3].map(i => `<span>${i <= stars ? '★' : '☆'}</span>`).join('')}</div>
@@ -376,7 +396,7 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
     ${newCards.length ? `<p>새로 모은 카드</p><div class="newcards">${newCards.map(c => `<div class="card shiny"><span class="hz">${c}</span><small>${esc(hunEum(byC[c]))}</small></div>`).join('')}</div>` : ''}
     <div class="row" style="justify-content:center;margin-top:10px">
       <button class="btn ghost" id="again">다시 하기</button>
-      ${stars && s === 5 && progress.justUnlocked ? `<button class="btn" id="toMap2">${t < 7 ? '🏰 새 탑으로 ▶' : '👑 정복 지도 보기'}</button>` : stars && next && stageOpen(...next) ? '<button class="btn" id="next">다음으로 ▶</button>' : ''}
+      ${stars && s === 5 && progress.justUnlocked ? `<button class="btn" id="toMap2">${t < 7 ? '🏰 새 탑으로 ▶' : t === 7 ? '🌩️ 하늘이 이상해… ▶' : '👑 지도 보기'}</button>` : stars && next && stageOpen(...next) ? '<button class="btn" id="next">다음으로 ▶</button>' : ''}
       <button class="btn ghost" id="map">탑 지도</button>
     </div></section>`;
   $('#again').onclick = () => startStage(t, s);
@@ -774,8 +794,8 @@ function banner(field, text, cls, ms = 1300) {
   field.appendChild(d); setTimeout(() => d.remove(), ms);
 }
 function stageBoss(t, s) {
-  const T = TOWERS[t - 1], g = groupOf(t), words = wordsOf(t);
-  const HPMAX = 20; let hp = HPMAX, hearts = 3, combo = 0, best = 0, gained = 0, alive = true, fever = 0, enraged = false, timer = null, raf = 0;
+  const T = TW(t), g = groupOf(t), words = wordsOf(t), FIN = t === 8;
+  const HPMAX = FIN ? 30 : 20, HMAX = FIN ? 5 : 3; let hp = HPMAX, hearts = HMAX, phase = 1, combo = 0, best = 0, gained = 0, alive = true, fever = 0, enraged = false, timer = null, raf = 0;
   cleanup.push(() => { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); document.querySelectorAll('.cine').forEach(x => x.remove()); });
   const weighted = () => { const pool = []; g.forEach(h => { const w = 1 + Math.min(4, progress.wrong[h.c] || 0); for (let k = 0; k < w; k++) pool.push(h); }); return pool[Math.floor(Math.random() * pool.length)]; };
   app.innerHTML = `<section class="game bossgame">${head(t, s, '<span class="hearts big" id="hearts">❤️❤️❤️</span>')}
@@ -795,10 +815,11 @@ function stageBoss(t, s) {
   </section>`;
   const battle = $('#battle'), bf = $('#bf'), boss = $('#boss'), wand = $('#wand2');
   const posOf = el => { const a = bf.getBoundingClientRect(), r = el.getBoundingClientRect(); return [r.left + r.width / 2 - a.left, r.top + r.height / 2 - a.top]; };
-  const setHearts = () => { $('#hearts').innerHTML = [0, 1, 2].map(k => `<span class="${k < hearts ? '' : 'broken'}">${k < hearts ? '❤️' : '💔'}</span>`).join(''); };
+  const setHearts = () => { $('#hearts').innerHTML = Array.from({ length: HMAX }, (_, k) => k).map(k => `<span class="${k < hearts ? '' : 'broken'}">${k < hearts ? '❤️' : '💔'}</span>`).join(''); };
   setHearts();
   function makeQ() {
-    const h = weighted(), type = Math.floor(Math.random() * 4);
+    const h = weighted(), r4 = Math.floor(Math.random() * 4), rr = Math.random();
+    const type = !FIN ? r4 : phase === 1 ? (rr < .5 ? 0 : 1) : phase === 2 ? (rr < .7 ? 2 : rr < .85 ? 0 : 1) : (rr < .7 ? 3 : 2);
     const others = n => pick((g.length >= 4 ? g : HANJA).filter(x => x.c !== h.c), n);
     if (type === 0) return { h, q: `<span class="big">${h.c}</span>이 한자의 주문(훈음)은?`, ans: hunEum(h), opts: shuffle([hunEum(h), ...others(3).map(hunEum)]), hz: false };
     if (type === 1) return { h, q: `"${esc(hunEum(h))}"의 한자는?`, ans: h.c, opts: shuffle([h.c, ...others(3).map(x => x.c)]), hz: true };
@@ -814,14 +835,14 @@ function stageBoss(t, s) {
   }
   function setPhase() {
     battle.classList.toggle('enraged', enraged); battle.classList.toggle('fevering', fever > 0);
-    $('#phase').textContent = enraged ? '🔥 분노 모드' : '';
+    if (!FIN) $('#phase').textContent = enraged ? '🔥 분노 모드' : ''; else if (phase === 1) $('#phase').textContent = '🌩️ 1단계 · 훈음 대결';
     $('#fever').textContent = fever > 0 ? `🌈 피버 타임! 남은 공격 ${fever}` : combo >= 3 ? `피버까지 ${5 - combo}연속!` : '';
   }
   async function intro() {
     boss.style.visibility = 'hidden';
     const c = document.createElement('div'); c.className = 'cine';
     c.innerHTML = `<div class="cbg"></div><div class="csil" style="background-image:url(assets/ui/boss${t}.webp)"></div>
-      <div class="ctext"><small>${esc(T.name)}의 수호자</small><b>${esc(T.boss)}</b></div>
+      <div class="ctext"><small>${FIN ? '회오리바람을 일으킨 범인' : `${esc(T.name)}의 수호자`}</small><b>${esc(T.boss)}</b></div>
       <div class="cbubble"></div><div class="cskip">화면을 누르면 건너뛰어요</div>`;
     document.body.appendChild(c);
     let skipped = false; c.onclick = () => { skipped = true; };
@@ -848,6 +869,16 @@ function stageBoss(t, s) {
     if (!alive) return;
     boss.style.visibility = ''; boss.classList.add('enter'); play('hit'); shake(battle, 12);
     banner(bf, '주문 대결 시작!', 'vs', 1200); await sleep(1100); ask();
+  }
+  async function villainPhase(n) {
+    const lines = { 2: ['크윽! 제법이구나… 까마귀들아, 나와라!', '2단계 · 낱말 읽기'], 3: ['이것이 나의 진짜 힘이다! 까막눈 마법!', '3단계 · 빈칸 한자'] }[n];
+    const [bx, by] = centerOf(boss);
+    const dc = darkCircle(bx, by); play('roar'); quake(battle, .8); impactFrame('red');
+    boss.classList.remove('ph2', 'ph3'); boss.classList.add('ph' + n);
+    spriteBurst(bx, by, { n: 30, colors: ['#8a5cff', '#2a1838', '#c58cff', '#000000'], tex: ['twirl_02', 'spark_02', 'scorch_02'], speed: 1.8 });
+    const say = document.createElement('div'); say.className = 'bosssay villain'; say.textContent = lines[0]; bf.appendChild(say);
+    await sleep(1600); say.remove(); dc.out();
+    banner(bf, lines[1], 'rage', 1300); $('#phase').textContent = '🌩️ ' + lines[1]; await sleep(1200);
   }
   let card = null;
   async function throwCard(Q) {
@@ -878,7 +909,7 @@ function stageBoss(t, s) {
     if (!alive) return;
     $('#q').innerHTML = Q.q;
     $('#choices').innerHTML = Q.opts.map(o => `<button class="choice spellcard${Q.hz ? ' hz' : ''}" data-a="${esc(o)}">${esc(o)}</button>`).join('');
-    const limit = (enraged ? 7000 : 9500) - Math.min(combo, 6) * 150, t0 = performance.now();
+    const limit = (FIN ? [9500, 9000, 7500][phase - 1] : enraged ? 7000 : 9500) - Math.min(combo, 6) * 150, t0 = performance.now();
     let done = false;
     const bar = $('#charge');
     const tick = now => {
@@ -907,6 +938,7 @@ function stageBoss(t, s) {
     if (fever > 0) { dmg *= 2; fever--; label = label ? '피버 크리티컬!!' : '피버!'; }
     if (combo === 5 || (combo > 5 && combo % 5 === 0)) { fever = 5; banner(bf, '🌈 피버 타임!', 'fever', 1300); play('fever'); play('sparkle', { when: .2 }); flash('#ffffff', .7); }
     const power = dmg >= 4 ? 4 : dmg >= 2 ? 2 : 1, tier = tierOf(progress.xp);
+    if (FIN) dmg = Math.min(dmg, 2);   // 최종 결전은 최소 15문제는 풀도록
     if (card) { const [cx, cy] = centerOf(card); card.getAnimations().forEach(a2 => a2.commitStyles && a2.commitStyles()); card.classList.add('shatter'); play('shatter', { vol: .7 }); shards(cx, cy, 22); const cc = card; card = null; setTimeout(() => cc.remove(), 500); }
     wand.classList.remove('cast'); void wand.offsetWidth; wand.classList.add('cast');
     const [wx, wy] = centerOf(wand), [bx, by] = centerOf(boss);
@@ -925,7 +957,8 @@ function stageBoss(t, s) {
     });
     if (!alive) return;
     const gx = 15 + Math.min(combo, 8) * 2 + (fast ? 5 : 0); gained += gx; addXp(gx, boss);
-    if (!enraged && hp <= HPMAX / 2 && hp > 0) { enraged = true; banner(bf, '😡 수호자가 분노했다!', 'rage', 1400); play('roar', { vol: .7, rate: 1.1 }); shake(battle, 14); }
+    if (FIN) { const np = hp > 20 ? 1 : hp > 10 ? 2 : 3; if (np !== phase && hp > 0) { phase = np; await villainPhase(np); } }
+    else if (!enraged && hp <= HPMAX / 2 && hp > 0) { enraged = true; banner(bf, '😡 수호자가 분노했다!', 'rage', 1400); play('roar', { vol: .7, rate: 1.1 }); shake(battle, 14); }
     const cb = $('#combo'); cb.textContent = `콤보 ${combo}${fever > 0 ? ' 🌈' : combo >= 3 ? ' 🔥' : ''}`; cb.classList.remove('pump'); void cb.offsetWidth; cb.classList.add('pump');
     setPhase();
   }
@@ -960,16 +993,19 @@ function stageBoss(t, s) {
     for (let k = 0; k < 5; k++) setTimeout(() => { spriteBurst(bx + (Math.random() - .5) * 140, by + (Math.random() - .5) * 140, { n: 18, colors: pal, tex: ['star_06', 'star_08', 'star_09'], speed: 1.6 }); shock(bx, by, pal[k], { width: 14, speed: 26 }); }, k * 160);
     banner(bf, '수호자 격파!', 'win', 2200); play('win', { when: .3 });
     await sleep(1300);
-    const say = document.createElement('div'); say.className = 'bosssay'; say.textContent = BOSS_WIN[t]; bf.appendChild(say);
+    const say = document.createElement('div'); say.className = 'bosssay' + (FIN ? ' villain' : ''); say.textContent = BOSS_WIN[t]; bf.appendChild(say);
     play('sparkle', { vol: .6 });
-    await sleep(1400);
+    await sleep(1800);
+    if (BOSS_HINT[t]) { say.classList.add('hint'); say.textContent = BOSS_HINT[t]; play('page', { vol: .6 }); await sleep(t === 7 ? 3400 : 2800); }
     const chest = document.createElement('div'); chest.className = 'chest'; chest.textContent = '🎁'; bf.appendChild(chest);
     await sleep(700); chest.classList.add('open'); chest.textContent = '✨'; play('coin'); play('powerup', { vol: .6 });
     const bonus = 50 + hearts * 30 + best * 5; gained += bonus; addXp(bonus, chest);
     burst(...centerOf(chest), 120, ['#ffe39a', '#f2c14e', '#fff', '#ff9f6b']);
     popText(bf, ...posOf(chest), `보물 +${bonus} 마력!`, 'label');
     await sleep(1600);
-    cleanup = keep; finish(t, s, hearts, gained, [], `<p class="muted">${esc(T.boss)}을(를) 물리치고 카드를 되찾았어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
+    if (FIN) { await storyPlayer(ENDING, { name: profile.nickname, finalBtn: '결과 보기 ▶' }); }
+    const stars = FIN ? (hearts >= 4 ? 3 : hearts >= 2 ? 2 : 1) : hearts;
+    cleanup = keep; finish(t, s, stars, gained, [], `<p class="muted">${esc(T.boss)}을(를) 물리치고 카드를 되찾았어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
   }
   intro();
 }

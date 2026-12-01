@@ -132,7 +132,7 @@ function draw() {
   tb.innerHTML = '';
   list.forEach(r => {
     const tr = el('tr');
-    tr.append(el('td', 'num', rankOf.get(r.id)), el('td', 'num', r.number), el('td', '', r.nickname), el('td', '', rankName(r.xp || 0)),
+    tr.append(el('td', 'num', rankOf.get(r.id)), el('td', 'num', r.number), el('td', '', ((r.towerCleared || 0) >= 8 ? '👑 ' : '') + r.nickname), el('td', '', rankName(r.xp || 0)),
       el('td', 'num', (r.xp || 0).toLocaleString()), el('td', 'num', `${(r.cards || []).length} / ✨${(r.shiny || []).length}`));
     const tw = el('td'); const box = el('div', 'tw');
     TOWERS.forEach(t => {
