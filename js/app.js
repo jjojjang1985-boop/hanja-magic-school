@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011800';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011800';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011800';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011800';
+import { HANJA, TOWERS } from './data.js?v=12011801';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011801';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011801';
+import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011801';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -175,7 +175,7 @@ function renderTitle() {
   };
 }
 async function enterGame() {
-  if (progress.seenIntro !== 2) { app.innerHTML = ''; await storyPlayer(PROLOGUE, { name: profile.nickname }); progress.seenIntro = 2; save(); }   // 2: 결계탑 이야기
+  if (progress.seenIntro !== 3) { app.innerHTML = ''; await storyPlayer(PROLOGUE, { name: profile.nickname }); progress.seenIntro = 3; save(); }   // 3: 결계탑 + 교장 선생님 부상
   renderMap();
 }
 
