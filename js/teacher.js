@@ -4,7 +4,7 @@ import { HANJA, TOWERS } from './data.js';
 
 const $ = s => document.querySelector(s);
 const root = $('#t');
-const RANKS = [[0, '견습'], [1500, '초급'], [4000, '중급'], [7000, '상급'], [9500, '수석']];
+const RANKS = [[0, '견습'], [1200, '초급'], [2800, '중급'], [5000, '상급'], [7500, '수석']];
 const rankName = xp => RANKS.filter(r => xp >= r[0]).pop()[1];
 const byC = Object.fromEntries(HANJA.map(h => [h.c, h]));
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -132,7 +132,7 @@ function draw() {
   tb.innerHTML = '';
   list.forEach(r => {
     const tr = el('tr');
-    tr.append(el('td', 'num', rankOf.get(r.id)), el('td', 'num', r.number), el('td', '', ((r.towerCleared || 0) >= 8 ? '👑 ' : '') + r.nickname), el('td', '', rankName(r.xp || 0)),
+    tr.append(el('td', 'num', rankOf.get(r.id)), el('td', 'num', r.number), el('td', '', ((r.towerCleared || 0) >= 8 || r.hall ? '👑 ' : '') + r.nickname + (r.hall && r.hall.clears > 1 ? ` (${r.hall.clears}회 정복)` : '')), el('td', '', rankName(r.xp || 0)),
       el('td', 'num', (r.xp || 0).toLocaleString()), el('td', 'num', `${(r.cards || []).length} / ✨${(r.shiny || []).length}`));
     const tw = el('td'); const box = el('div', 'tw');
     TOWERS.forEach(t => {

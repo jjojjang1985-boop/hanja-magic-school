@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12011905';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12011905';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12011905';
-import { classExists, saveStudent, flushNow, watchRanking, myUid, signInStudent } from './fb.js?v=12011905';
+import { HANJA, TOWERS } from './data.js?v=12012320';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12012320';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12012320';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12012320';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -117,7 +117,8 @@ function toast(html, ms = 2600) {
   const t = $('#toast'); t.innerHTML = html; t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
 }
-function addXp(n, el) { const before = tierOf(progress.xp); progress.xp += n; floatXp(el, n); if (tierOf(progress.xp) > before) progress.pendingRank = tierOf(progress.xp); save(); }
+let xpOff = false;   // 이미 깬 단계를 다시 하면 마력이 쌓이지 않아요 (복습 모드)
+function addXp(n, el) { if (xpOff) return; const before = tierOf(progress.xp); progress.xp += n; floatXp(el, n); if (tierOf(progress.xp) > before) progress.pendingRank = tierOf(progress.xp); save(); }
 async function showPendingRank() { if (progress.pendingRank == null) return; const k = progress.pendingRank; delete progress.pendingRank; save(); await rankUpCeremony(k); updateTop(); }
 function addWrong(c) { progress.wrong[c] = (progress.wrong[c] || 0) + 1; }
 function collect(c) { if (!progress.cards.includes(c)) { progress.cards.push(c); return true; } return false; }
@@ -201,6 +202,7 @@ function renderMap() {
     <div class="towers">${worldMap()}</div>
     <aside class="side">
       ${wizardPanel()}
+      <div class="panel rank hall"><h3>👑 역대 최고의 마법사</h3><ol id="hallList"><li class="muted" style="display:block">아직 최종 결전을 깬 마법사가 없어요. 첫 번째 대마법사가 되어 보세요!</li></ol></div>
       <div class="panel rank"><h3>🏆 우리 반 마력 순위</h3><ol id="rankList"><li class="muted" style="display:block">${profile.classCode ? '불러오는 중…' : '혼자 연습 중이에요. 반 코드로 입학하면 순위가 보여요.'}</li></ol></div>
       <div class="panel"><h3 style="font-size:20px;margin-bottom:8px">🃏 마법 카드 도감</h3>
         <p class="muted" style="margin:0 0 10px">모은 카드 ${progress.cards.length}장 · 빛나는 카드 ${progress.shiny.length}장</p>
@@ -216,7 +218,7 @@ function renderMap() {
   if ($('#endingBtn')) $('#endingBtn').onclick = () => storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶', music: 'ending' });
   $('#introBtn').onclick = async () => { await storyPlayer(PROLOGUE, { name: profile.nickname, finalBtn: '지도로 ▶' }); };
   setTimeout(showPendingRank, 300);
-  $('#leaveBtn').onclick = async () => { await flushNow(); profile = null; store.set('profile', null); if (unwatch) { unwatch(); unwatch = null; } renderTitle(); };
+  $('#leaveBtn').onclick = async () => { await flushNow(); profile = null; store.set('profile', null); if (unwatch) { unwatch(); unwatch = null; } if (unwatchHall) { unwatchHall(); unwatchHall = null; hallRows = []; } renderTitle(); };
   startRanking();
   if (progress.justUnlocked) unlockSequence(progress.justUnlocked);
 }
@@ -270,10 +272,77 @@ function worldMap(fresh = 0) {
     <div class="wlegend"><b>🛡️ ${full ? '결계 완전 복구!' : `학교 결계 ${n} / 7`}</b><small>${full ? '일곱 마법진이 이어져 천자관을 지켜요' : n === 7 ? '⚡ 먹구름이 결계를 짓누르고 있어요!' : nextT ? `다음 목표: ${esc(nextT.name)}` : ''}</small></div>
   </div>`;
 }
+// 대마법사 임명식: 내 마력에 맞는 지팡이를 든 주인공
+function crownCeremony() {
+  return new Promise(res => {
+    const k = tierOf(progress.xp), T = TIERS[k], h = progress.hall || { xp: progress.xp, clears: 1 };
+    const d = document.createElement('div'); d.className = 'crown';
+    d.innerHTML = `<div class="cwbg"></div><div class="cwrays"></div>
+      <div class="cwhero" style="--g:${T.glow}"><div class="cwbody"></div><div class="cwwand" style="background-image:url(assets/ui/${T.img}.webp)"></div></div>
+      <div class="cwtext"><small>✨ 대마법사 임명식 ✨</small><b>천자관의 대마법사</b><em>${esc(profile.nickname)}</em>
+        <p>${esc(T.name)} · ${esc(T.wand)}<br>마력 ${progress.xp.toLocaleString()}${h.clears > 1 ? ` · ${h.clears}번째 정복` : ''}</p>
+        <button class="btn" type="button">명예의 전당에 이름을 새겨요 ▶</button></div>`;
+    document.body.appendChild(d);
+    const body = d.querySelector('.cwbody'); const im = new Image();
+    im.onload = () => { body.style.backgroundImage = `url(${im.src})`; body.classList.add('img'); };
+    im.src = 'assets/ui/hero.webp';
+    playBgm('ending', .35); play('rankup'); play('sparkle', { when: .5 });
+    const cx = innerWidth / 2, cy = innerHeight * .38;
+    const heroH = Math.min(innerWidth * .44, innerHeight * .34) * 1.52;
+    const mc = magicCircle(cx, cy + heroH * .46, { parent: d, tier: k, flat: true, size: heroH * .75, char: '★', runes: ALL.slice(0, 20) });
+    setTimeout(() => { spriteBurst(cx, cy, { n: 50, colors: T.colors, tex: ['star_06', 'star_08', 'star_09'], speed: 2.2 }); shock(cx, cy, T.glow, { width: 16, speed: 30 }); }, 900);
+    d.querySelector('button').onclick = async () => {
+      d.querySelector('button').disabled = true; mc.out();
+      await flyScene(d, k);   // 한자 마법진을 타고 하늘을 날아요
+      stopBgm(); d.classList.add('out'); setTimeout(() => d.remove(), 450); res();
+    };
+  });
+}
+// 한자 마법진을 타고 천자관 하늘을 나는 장면
+async function flyScene(host, k) {
+  const T = TIERS[k];
+  host.querySelector('.cwhero').classList.add('gone'); host.querySelector('.cwtext').classList.add('gone');
+  const f = document.createElement('div'); f.className = 'flyer';
+  f.innerHTML = `<div class="flyhero" style="--g:${T.glow}"><div class="cwbody img" style="background-image:url(assets/ui/hero.webp)"></div><div class="cwwand" style="background-image:url(assets/ui/${T.img}.webp)"></div></div>`;
+  host.appendChild(f);
+  const sz = Math.min(innerWidth, innerHeight) * .34;
+  const mc = magicCircle(sz * .5, sz * 1.42, { parent: f, tier: k, flat: true, size: sz * 1.25, char: '★', runes: ALL.slice(0, 20) });
+  const cap = document.createElement('div'); cap.className = 'flycap'; cap.innerHTML = `<b>대마법사 ${esc(profile.nickname)}</b><small>한자 마법진을 타고 천자관의 하늘을 날아요!</small>`; host.appendChild(cap);
+  play('circle'); play('powerup', { vol: .6, when: .3 }); play('sparkle', { vol: .6, when: .8 });
+  const t0 = performance.now(), dur = 4200;
+  await new Promise(done => {
+    const step = now => {
+      const k2 = Math.min(1, (now - t0) / dur), e = k2 < .5 ? 2 * k2 * k2 : 1 - (-2 * k2 + 2) ** 2 / 2;
+      const x = -sz + (innerWidth + sz * 2) * e, y = innerHeight * (.62 - .42 * e) + Math.sin(k2 * 12) * 14;
+      f.style.transform = `translate(${x - sz / 2}px,${y - sz}px) rotate(${-6 + Math.sin(k2 * 9) * 4}deg)`;
+      const cx0 = x, cy0 = y + sz * .42;
+      spriteAt(cx0 - 20, cy0, { tex: 'star_06', color: T.colors[(Math.random() * T.colors.length) | 0], size: 26 + Math.random() * 20, grow: -1, life: 34, vx: -2 - Math.random() * 2, vy: Math.random() * 2 - 1 });
+      if (Math.random() < .4) sparkle(cx0, cy0, T.colors, 4, 3);
+      if (k2 < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+  mc.out(); cap.classList.add('gone'); await sleep(300);
+}
+function confirmRestart() {
+  const d = document.createElement('div'); d.className = 'tale';
+  d.innerHTML = `<div class="talecard" style="--tc:#8a5cff;padding-top:20px"><h2 style="margin:0 0 8px">🔁 처음부터 다시 모험할까요?</h2>
+    <p class="taletext" style="min-height:0">마력, 별, 모은 카드가 모두 0부터 다시 시작해요. 명예의 전당에 새긴 기록(${progress.hall ? progress.hall.xp.toLocaleString() + ' 마력' : ''})은 그대로 남아요.</p>
+    <div class="row"><button class="btn" id="rsYes">네, 다시 모험할래요</button><button class="btn ghost" id="rsNo">아니요</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#rsNo').onclick = () => d.remove();
+  d.querySelector('#rsYes').onclick = async () => {
+    d.remove();
+    progress = { xp: 0, cards: [], shiny: [], stars: {}, wrong: {}, towerCleared: 0, seenIntro: progress.seenIntro, seenTower: {}, hall: progress.hall, run: (progress.run || 1) + 1 };
+    save(); await flushNow(); sfx.win(); renderMap();
+    cineBanner('🔁 새로운 모험 시작!', `${progress.run}번째 모험`, 2400);
+  };
+}
 function towerSheet(t) {
   const T = TW(t), d = document.createElement('div'); d.className = 'tsheet';
   const body = t === 8
-    ? `<div class="stages"><button class="stage open bs fin" data-t="8" data-s="5"><b>⚔️ 최종 결전</b><i>${starStr(progress.stars['8-5'] || 0)}</i></button>${progress.towerCleared >= 8 ? '<button class="stage open" id="endingBtn2"><b>🎬 엔딩</b><i>다시 보기</i></button>' : ''}</div>`
+    ? `<div class="stages"><button class="stage open bs fin" data-t="8" data-s="5"><b>⚔️ 최종 결전</b><i>${starStr(progress.stars['8-5'] || 0)}</i></button>${progress.towerCleared >= 8 ? '<button class="stage open" id="endingBtn2"><b>🎬 엔딩</b><i>다시 보기</i></button><button class="stage open" id="crownBtn"><b>👑 임명식</b><i>다시 보기</i></button>' : ''}</div>
+       ${progress.towerCleared >= 8 ? '<div class="aftergame"><p>🎉 모험을 모두 마쳤어요! 이제 어떻게 할까요?</p><button class="btn" id="restartBtn">🔁 처음부터 다시 모험하기</button><p class="muted" style="font-size:14px;margin:6px 0 0">이미 깬 단계는 언제든 다시 할 수 있어요(복습 모드, 마력 없음). 처음부터 다시 모험하면 마력과 별이 0부터 시작하고, 명예의 전당 기록은 그대로 남아요.</p></div>' : ''}`
     : `<div class="chars">${groupOf(t).map(h => h.c).join('')}</div>
        <div class="stages">${STAGES.map(x => { const st = progress.stars[`${t}-${x.n}`] || 0, op = stageOpen(t, x.n);
          return `<button class="stage${op ? ' open' : ''}${x.n === 5 ? ' bs' : ''}" data-t="${t}" data-s="${x.n}" ${op ? '' : 'disabled'}><b>${x.icon} ${x.n}</b><i>${starStr(st)}</i><em>${esc(x.name)}</em></button>`; }).join('')}</div>`;
@@ -287,6 +356,8 @@ function towerSheet(t) {
   d.querySelector('.tsclose').onclick = close;
   d.querySelectorAll('.stage[data-t]').forEach(b => b.onclick = () => { d.remove(); startStage(+b.dataset.t, +b.dataset.s); });
   if (d.querySelector('[data-tale2]')) d.querySelector('[data-tale2]').onclick = () => towerIntro(t);
+  if (d.querySelector('#crownBtn')) d.querySelector('#crownBtn').onclick = () => { d.remove(); crownCeremony(); };
+  if (d.querySelector('#restartBtn')) d.querySelector('#restartBtn').onclick = () => { d.remove(); confirmRestart(); };
   if (d.querySelector('#endingBtn2')) d.querySelector('#endingBtn2').onclick = () => { d.remove(); storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶', music: 'ending' }); };
 }
 function finalCard() {
@@ -402,8 +473,27 @@ function screenCrack() {
   d.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 52 L38 30 L41 12 M50 52 L66 34 L80 30 L92 12 M50 52 L72 60 L90 74 M50 52 L45 72 L32 88 L30 100 M50 52 L28 56 L8 50 M38 30 L26 26 M66 34 L64 18 M45 72 L58 84" fill="none" stroke="#fff" stroke-width=".45" stroke-linecap="round"/></svg>`;
   document.body.appendChild(d); setTimeout(() => d.remove(), 1100);
 }
+let unwatchHall = null, hallRows = [];
+function drawHall() {
+  const ol = $('#hallList'); if (!ol) return;
+  const rows = profile.classCode ? hallRows.filter(r => r.hall) : (progress.hall ? [{ id: 'me', nickname: profile.nickname, hall: progress.hall }] : []);
+  if (!rows.length) return;
+  const uid = myUid(); ol.innerHTML = '';
+  rows.forEach((r, i) => {
+    const li = document.createElement('li'); if (r.id === uid || r.id === 'me') li.className = 'me';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = i < 3 ? ['👑', '🥈', '🥉'][i] : i + 1;
+    const nm = document.createElement('span'); nm.className = 'hn';
+    const b = document.createElement('b'); b.textContent = r.nickname;
+    const sm = document.createElement('small'); sm.textContent = `천자관의 대마법사 · ${r.hall.tier}${r.hall.clears > 1 ? ` · ${r.hall.clears}회 정복` : ''}`;
+    nm.append(b, sm);
+    const x = document.createElement('span'); x.className = 'x'; x.textContent = (r.hall.xp || 0).toLocaleString();
+    li.append(n, nm, x); ol.appendChild(li);
+  });
+}
 async function startRanking() {
+  drawHall();
   if (!profile.classCode) return;
+  if (!unwatchHall) unwatchHall = await watchHall(profile.classCode, rows => { hallRows = rows; drawHall(); });
   if (!unwatch) unwatch = await watchRanking(profile.classCode, rows => { rankRows = rows; drawRanking(); });
   drawRanking();
 }
@@ -445,10 +535,11 @@ let cleanup = [];
 function stopStage() { cleanup.forEach(f => { try { f(); } catch (e) {} }); cleanup = []; }
 function head(t, s, extra = '') {
   const T = TW(t), S = STAGES.find(x => x.n === s);
-  return `<div class="ghead"><h2>${t === 8 ? '🌩️ 먹구름 탑 · 최종 결전' : `${S.icon} ${esc(T.name)} · ${s}단계 ${esc(S.name)}`}</h2>${extra}</div><div class="howto">${esc(S.how)}</div>`;
+  return `${xpOff ? '<div class="replaytag">📖 다시 하기 · 복습 모드라 마력은 쌓이지 않아요</div>' : ''}<div class="ghead"><h2>${t === 8 ? '🌩️ 먹구름 탑 · 최종 결전' : `${S.icon} ${esc(T.name)} · ${s}단계 ${esc(S.name)}`}</h2>${extra}</div><div class="howto">${esc(S.how)}</div>`;
 }
 async function startStage(t, s) {
   stopStage(); updateTop();
+  xpOff = (progress.stars[`${t}-${s}`] || 0) > 0;
   if (t < 8 && !(progress.seenTower && progress.seenTower[t])) await towerIntro(t);
   [stageFlash, stageMemory, stageSpell, stageDraw, stageFuse, stageBoss][s](t, s);
   scrollTo({ top: 0, behavior: 'smooth' });
@@ -466,7 +557,7 @@ function finish(t, s, stars, gained, newCards = [], extraMsg = '') {
     <h2 style="font-size:30px;color:var(--gold2)">${stars ? '마법 성공!' : '마력 부족…'}</h2>
     <div class="stars">${[1, 2, 3].map(i => `<span>${i <= stars ? '★' : '☆'}</span>`).join('')}</div>
     <p style="font-size:20px">${msg}</p>
-    <p class="muted">이번 판 마력 +${gained} · 지금 등급: ${esc(rankName(progress.xp))}</p>
+    <p class="muted">${xpOff ? '📖 복습 모드라 마력은 쌓이지 않았어요' : `이번 판 마력 +${gained}`} · 지금 등급: ${esc(rankName(progress.xp))}</p>
     ${extraMsg}
     ${newCards.length ? `<p>새로 모은 카드</p><div class="newcards">${newCards.map(c => `<div class="card shiny"><span class="hz">${c}</span><small>${esc(hunEum(byC[c]))}</small></div>`).join('')}</div>` : ''}
     <div class="row" style="justify-content:center;margin-top:10px">
@@ -1089,7 +1180,13 @@ function stageBoss(t, s) {
     burst(...centerOf(chest), 120, ['#ffe39a', '#f2c14e', '#fff', '#ff9f6b']);
     popText(bf, ...posOf(chest), `보물 +${bonus} 마력!`, 'label');
     await sleep(1600);
-    if (FIN) { await storyPlayer(ENDING, { name: profile.nickname, finalBtn: '결과 보기 ▶', music: 'ending' }); }
+    if (FIN && progress.towerCleared < 8) {
+      await showPendingRank();   // 등급 상승은 임명식 전에
+      await storyPlayer(ENDING, { name: profile.nickname, finalBtn: '임명식으로 ▶', music: 'ending' });
+      const k = tierOf(progress.xp), old = progress.hall;
+      progress.hall = { xp: Math.max(progress.xp, old ? old.xp : 0), tier: TIERS[k].name, clears: (old ? old.clears : 0) + 1, at: Date.now() };
+      save(); await crownCeremony();
+    }
     const stars = FIN ? (hearts >= 4 ? 3 : hearts >= 2 ? 2 : 1) : hearts;
     cleanup = keep; finish(t, s, stars, gained, [], `<p class="muted">${esc(T.boss)}을(를) 물리치고 카드를 되찾았어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
   }

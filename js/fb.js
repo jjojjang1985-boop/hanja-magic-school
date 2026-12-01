@@ -76,6 +76,12 @@ async function flush() {
     wrong: progress.wrong || {},
     towerCleared: progress.towerCleared || 0,
   };
+  if (progress.hall) data.hall = {   // 명예의 전당 기록 (다시 모험해도 남아요)
+    xp: Math.max(0, Math.min(1000000, Math.round(progress.hall.xp || 0))),
+    tier: String(progress.hall.tier || '').slice(0, 10),
+    clears: Math.max(1, Math.min(99, progress.hall.clears || 1)),
+    at: Math.round(progress.hall.at || 0),
+  };
   const json = JSON.stringify(data);
   if (json === lastJson) return;
   lastJson = json;
@@ -98,6 +104,15 @@ export async function watchRanking(code, cb) {
   return f.fs.onSnapshot(q, snap => {
     cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
   }, e => console.warn('[hanja] 랭킹 연결 실패', e));
+}
+
+// 명예의 전당: 최종 결전을 깬 학생들 (기록된 마력 순)
+export async function watchHall(code, cb) {
+  const f = await initFirebase();
+  if (!f || !code) return () => {};
+  await signInStudent();
+  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('hall.xp', 'desc'), f.fs.limit(30));
+  return f.fs.onSnapshot(q, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn('[hanja] 명예의 전당 연결 실패', e));
 }
 
 export function myUid() { return fb && fb.auth.currentUser ? fb.auth.currentUser.uid : null; }

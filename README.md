@@ -24,3 +24,4 @@
 - 결계 지도 그림: 선생님이 Gemini(나노바나나)로 만든 그림 → `assets/ui/worldmap.webp`
 - 교장 선생님 공격 장면, 까막눈 마법사 2·3단계 변신 그림: 선생님이 Gemini(나노바나나)로 만든 그림
 - 배경음악: [HoliznaCC0](https://freemusicarchive.org/music/holiznacc0/) (CC0) — 인트로 'Dangerous Voyage (Music Box)', 정체 공개 'Dangerous Voyage', 엔딩 'Spring on the Horizon' → `assets/bgm/`
+- 엔딩 임명식 주인공 그림: 선생님이 Gemini(나노바나나)로 만든 그림 → `assets/ui/hero.webp` (지팡이는 등급에 맞게 합성)

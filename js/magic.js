@@ -1,5 +1,5 @@
 // 마법 연출·효과음·이야기·마법사 등급
-import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12011905';
+import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12012320';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -52,10 +52,10 @@ export function stopBgm(ms = 900) {
 /* ---------- 마법사 등급과 지팡이 ---------- */
 export const TIERS = [
   { xp: 0, name: '견습 마법사', wand: '나무 지팡이', img: 'wand1', colors: ['#ffe39a', '#f2c14e', '#ffffff'], glow: '#f2c14e', perk: '기본 마법진' },
-  { xp: 1500, name: '초급 마법사', wand: '하늘 리본 지팡이', img: 'wand2', colors: ['#bfe6ff', '#7fb0f0', '#ffffff'], glow: '#7fb0f0', perk: '마법진 두 겹 + 하늘빛 별 마법탄' },
-  { xp: 4000, name: '중급 마법사', wand: '초승달 지팡이', img: 'wand3', colors: ['#e6c8ff', '#c58cff', '#ffffff'], glow: '#c58cff', perk: '한자 룬 고리가 도는 마법진' },
-  { xp: 7000, name: '상급 마법사', wand: '황금 붓 지팡이', img: 'wand4', colors: ['#fff2b8', '#ffd977', '#f2c14e', '#ffffff'], glow: '#ffd977', perk: '황금 마법진 + 번쩍이는 십자 별빛' },
-  { xp: 9500, name: '수석 마법사', wand: '무지개 별 지팡이', img: 'wand5', colors: ['#ff6b6b', '#ffb36b', '#ffe39a', '#5fd39b', '#7fb0f0', '#c58cff', '#ffffff'], glow: '#ffffff', perk: '무지개 마법진 + 무지개 혜성' },
+  { xp: 1200, name: '초급 마법사', wand: '하늘 리본 지팡이', img: 'wand2', colors: ['#bfe6ff', '#7fb0f0', '#ffffff'], glow: '#7fb0f0', perk: '마법진 두 겹 + 하늘빛 별 마법탄' },
+  { xp: 2800, name: '중급 마법사', wand: '초승달 지팡이', img: 'wand3', colors: ['#e6c8ff', '#c58cff', '#ffffff'], glow: '#c58cff', perk: '한자 룬 고리가 도는 마법진' },
+  { xp: 5000, name: '상급 마법사', wand: '황금 붓 지팡이', img: 'wand4', colors: ['#fff2b8', '#ffd977', '#f2c14e', '#ffffff'], glow: '#ffd977', perk: '황금 마법진 + 번쩍이는 십자 별빛' },
+  { xp: 7500, name: '수석 마법사', wand: '무지개 별 지팡이', img: 'wand5', colors: ['#ff6b6b', '#ffb36b', '#ffe39a', '#5fd39b', '#7fb0f0', '#c58cff', '#ffffff'], glow: '#ffffff', perk: '무지개 마법진 + 무지개 혜성' },
 ];
 export const tierOf = xp => { let k = 0; TIERS.forEach((t, i) => { if (xp >= t.xp) k = i; }); return k; };
 
