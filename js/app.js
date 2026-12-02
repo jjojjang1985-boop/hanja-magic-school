@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12020910';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12020910';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12020910';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12020910';
+import { HANJA, TOWERS } from './data.js?v=12022359';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12022359';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12022359';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12022359';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -560,8 +560,10 @@ function head(t, s, extra = '') {
   const T = TW(t), S = STAGES.find(x => x.n === s);
   return `${xpOff ? '<div class="replaytag">📖 다시 하기 · 복습 모드라 마력은 쌓이지 않아요</div>' : ''}<div class="ghead"><h2>${t === 8 ? '🌩️ 먹구름 탑 · 최종 결전' : `${S.icon} ${esc(T.name)} · ${s}단계 ${esc(S.name)}`}</h2>${extra}</div><div class="howto">${esc(S.how)}</div>`;
 }
+// 게임하는 동안에는 실시간 순위 연결을 잠시 끊어요 (Firebase 무료 사용량 아끼기). 지도로 돌아오면 다시 연결해요.
+function pauseRanking() { if (unwatch) { unwatch(); unwatch = null; } if (unwatchHall) { unwatchHall(); unwatchHall = null; } }
 async function startStage(t, s) {
-  stopStage(); updateTop();
+  stopStage(); updateTop(); pauseRanking();
   xpOff = (progress.stars[`${t}-${s}`] || 0) > 0;
   if (t < 8 && !(progress.seenTower && progress.seenTower[t])) await towerIntro(t);
   [stageFlash, stageMemory, stageSpell, stageDraw, stageFuse, stageBoss][s](t, s);

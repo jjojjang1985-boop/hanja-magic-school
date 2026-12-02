@@ -57,7 +57,7 @@ let pending = null, timer = null, lastJson = '';
 export function saveStudent(profile, progress) {
   pending = { profile, progress };
   clearTimeout(timer);
-  timer = setTimeout(flush, 1200);
+  timer = setTimeout(flush, 30000);   // 30초마다 모아서 저장 (단계를 마칠 때·창을 닫을 때는 바로 저장)
 }
 async function flush() {
   if (!pending) return;
@@ -100,7 +100,7 @@ export async function watchRanking(code, cb) {
   const f = await initFirebase();
   if (!f || !code) return () => {};
   await signInStudent();
-  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('xp', 'desc'), f.fs.limit(40));
+  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('xp', 'desc'), f.fs.limit(25));
   return f.fs.onSnapshot(q, snap => {
     cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
   }, e => console.warn('[hanja] 랭킹 연결 실패', e));
@@ -111,7 +111,7 @@ export async function watchHall(code, cb) {
   const f = await initFirebase();
   if (!f || !code) return () => {};
   await signInStudent();
-  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('hall.xp', 'desc'), f.fs.limit(30));
+  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('hall.xp', 'desc'), f.fs.limit(15));
   return f.fs.onSnapshot(q, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn('[hanja] 명예의 전당 연결 실패', e));
 }
 
