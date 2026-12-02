@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12022359';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12022359';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12022359';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12022359';
+import { HANJA, TOWERS } from './data.js?v=12030032';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12030032';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12030032';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12030032';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -345,6 +345,33 @@ async function flyScene(host, k) {
   });
   mc.out(); cap.classList.add('gone'); await sleep(300);
 }
+// 역대 최고의 마법사 등극 / 개인 최고 기록 경신
+function legendCeremony(isTop, prev, xp) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'legend' + (isTop ? ' top' : '');
+    const prevTxt = prev && prev.hall ? `이전 기록: ${esc(prev.nickname)} ${(prev.hall.xp || 0).toLocaleString()} 마력` : '천자관 최초의 기록이에요!';
+    d.innerHTML = `<div class="lgbg"></div><div class="lgrays"></div>
+      <div class="lgcrown">${isTop ? '👑' : '🏅'}</div>
+      <div class="lgtext"><small>${isTop ? '새로운 전설의 탄생!' : '최고 기록 경신!'}</small>
+        <b>${isTop ? '역대 최고의 마법사로<br>등극했습니다!' : '나의 최고 기록을<br>경신했습니다!'}</b>
+        <em>${esc(profile.nickname)}</em>
+        <p class="lgxp"><span>0</span> 마력</p><p class="lgprev">${prevTxt}</p>
+        <button class="btn" type="button">${isTop ? '👑 명예의 전당 1위!' : '확인 ▶'}</button></div>`;
+    document.body.appendChild(d);
+    play('bell'); play('rankup', { when: .3 }); play('win', { when: .9 }); play('sparkle', { when: 1.2 });
+    const num = d.querySelector('.lgxp span'), t0 = performance.now();
+    const count = now => { const k = Math.min(1, (now - t0 - 900) / 1400); if (k > 0) num.textContent = Math.round(xp * (1 - (1 - k) ** 3)).toLocaleString(); if (k < 1 && d.isConnected) requestAnimationFrame(count); };
+    requestAnimationFrame(count);
+    const pal = isTop ? ['#ffe39a', '#f2c14e', '#ffffff', '#ff9f6b'] : TIERS[2].colors;
+    for (let i = 0; i < (isTop ? 10 : 5); i++) setTimeout(() => {
+      if (!d.isConnected) return;
+      const x = innerWidth * (.15 + Math.random() * .7), y = innerHeight * (.15 + Math.random() * .4);
+      burst(x, y, 70, pal); shock(x, y, pal[i % pal.length], { width: 10, speed: 20 });
+    }, 700 + i * 260);
+    setTimeout(() => { if (d.isConnected) { shock(innerWidth / 2, innerHeight * .28, '#ffe39a', { width: 20, speed: 34 }); quake(document.body, .4); } }, 650);
+    d.querySelector('button').onclick = () => { d.classList.add('out'); setTimeout(() => d.remove(), 400); res(); };
+  });
+}
 function confirmRestart() {
   const d = document.createElement('div'); d.className = 'tale';
   d.innerHTML = `<div class="talecard" style="--tc:#8a5cff;padding-top:20px"><h2 style="margin:0 0 8px">🔁 처음부터 다시 모험할까요?</h2>
@@ -501,6 +528,9 @@ function drawHall() {
   const uid0 = myUid();
   if (progress.hall && !rows.some(r => r.id === uid0)) rows = [...rows, { id: 'me', nickname: profile.nickname, hall: progress.hall }].sort((a, b) => b.hall.xp - a.hall.xp);
   if (!rows.length) return;
+  const top0 = rows[0], lastTop = store.get('hallTop-' + (profile.classCode || 'solo'), null), topKey = top0 ? `${top0.id}:${top0.hall.xp}` : null;
+  if (topKey && lastTop && lastTop !== topKey && top0.id !== myUid() && top0.id !== 'me') toast(`👑 새로운 역대 최고의 마법사 탄생! <b>${esc(top0.nickname)}</b> · ${(top0.hall.xp || 0).toLocaleString()} 마력`, 4200);
+  if (topKey) store.set('hallTop-' + (profile.classCode || 'solo'), topKey);
   const uid = myUid(); ol.innerHTML = '';
   rows.forEach((r, i) => {
     const li = document.createElement('li'); if (r.id === uid || r.id === 'me') li.className = 'me';
@@ -1209,8 +1239,13 @@ function stageBoss(t, s) {
       await showPendingRank();   // 등급 상승은 임명식 전에
       await storyPlayer(ENDING, { name: profile.nickname, finalBtn: '임명식으로 ▶', music: 'ending' });
       const k = tierOf(progress.xp), old = progress.hall;
-      progress.hall = { xp: Math.max(progress.xp, old ? old.xp : 0), tier: TIERS[k].name, clears: (old ? old.clears : 0) + 1, at: Date.now() };
+      // 기록 경신 판정: 반 명예의 전당 1위(다른 학생 기준)와 내 이전 기록
+      const uid = myUid(), others = hallRows.filter(r => r.hall && r.id !== uid), top = others[0];
+      const newXp = progress.xp, isTop = !top || newXp > (top.hall.xp || 0), isPB = old && newXp > old.xp;
+      progress.hall = { xp: Math.max(newXp, old ? old.xp : 0), tier: TIERS[k].name, clears: (old ? old.clears : 0) + 1, at: Date.now() };
       save(); await crownCeremony();
+      if (isTop && (profile.classCode || !old || isPB)) await legendCeremony(true, top, newXp);
+      else if (isPB) await legendCeremony(false, { nickname: '나의 이전 기록', hall: old }, newXp);
     }
     const stars = FIN ? (hearts >= 4 ? 3 : hearts >= 2 ? 2 : 1) : hearts;
     cleanup = keep; finish(t, s, stars, gained, [], `<p class="muted">${esc(T.boss)}을(를) 물리치고 카드를 되찾았어요! 최고 콤보 ${best} · 보물상자 +${bonus}</p>`);
