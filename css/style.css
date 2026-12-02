@@ -610,3 +610,27 @@ svg.mcl.rune{-webkit-mask:none;mask:none;inset:4%;width:92%;height:92%;animation
 .flycap.gone{opacity:0}
 
 .cwtext{background:radial-gradient(ellipse,#07050fcc 30%,transparent 75%);padding:10px 30px}
+/* 첫 화면 꾸미기 */
+.tbg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#0b0a1f}
+.tbg i{position:absolute;inset:-5%;background:linear-gradient(90deg,#0b0a1fee 0%,#0b0a1f99 45%,#0b0a1fcc 100%),radial-gradient(ellipse at 30% 45%,transparent 30%,#0b0a1f 85%),url(../assets/story/story1.webp) center/cover;animation:kenburns2 30s ease-in-out infinite alternate}
+@keyframes kenburns2{from{transform:scale(1.08) translate(1.5%,1%)}to{transform:scale(1) translate(-1.5%,-1%)}}
+.tfloat{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.tfloat span{position:absolute;bottom:-60px;font-family:var(--han);font-weight:900;animation:floatup linear forwards}
+@keyframes floatup{0%{transform:translateY(0) rotate(-8deg);opacity:0}10%{opacity:1}90%{opacity:.9}100%{transform:translateY(-110vh) rotate(8deg);opacity:0}}
+.title{position:relative;z-index:1}
+.mwrap{position:relative;width:min(320px,70vw);aspect-ratio:1;margin:auto}
+.mwrap .mascot{position:relative;width:100%;z-index:2;box-shadow:0 0 0 6px var(--gold),0 0 80px 10px #f2c14e88}
+.mwrap .mcl{position:absolute;z-index:1;mix-blend-mode:screen}
+.mwrap .tr1{inset:-16%;animation:spin 18s linear infinite;opacity:.9}
+.mwrap .tr2{inset:-34%;animation:spin 26s linear infinite reverse;opacity:.75}
+.mwrap .tr3{inset:-26%;animation:spin 14s linear infinite;opacity:.55}
+.mwrap .tr4{inset:-60%;opacity:.35;animation:twinkle 3s ease-in-out infinite alternate}
+.title .panel.join{background:#1d1b3fcc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:#ffe39a44;box-shadow:0 20px 60px #000a,0 0 40px #c58cff22}
+.title .logo{background:linear-gradient(110deg,#f2c14e 35%,#fff7d6 50%,#f2c14e 65%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 #7a4f0c) drop-shadow(0 0 18px #f2c14e88);animation:shine 4s ease-in-out infinite}
+.title .logo small{-webkit-text-fill-color:var(--soft);color:var(--soft);filter:none}
+@keyframes shine{0%,30%{background-position:100% 0}70%,100%{background-position:0 0}}
+@media(max-width:860px){.mwrap{width:min(220px,55vw);margin:40px auto 30px}}
+.mwrap .mcl{mix-blend-mode:normal;filter:drop-shadow(0 0 6px currentColor)}
+.mwrap .tr1{opacity:1}.mwrap .tr2{opacity:.9}.mwrap .tr3{opacity:.8}
+.mwrap .tr1{inset:-28%}.mwrap .tr2{inset:-50%}.mwrap .tr3{inset:-40%}
+.mwrap .mcl.tr1,.mwrap .mcl.tr2,.mwrap .mcl.tr3{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #c58cff)}

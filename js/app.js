@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12020748';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12020748';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12020748';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12020748';
+import { HANJA, TOWERS } from './data.js?v=12020910';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12020910';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12020910';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, myUid, signInStudent } from './fb.js?v=12020910';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -144,9 +144,16 @@ function renderTitle() {
   $('#topbar').hidden = true;
   const last = store.get('lastJoin', {});
   app.innerHTML = `
+  <div class="tbg" aria-hidden="true"><i></i></div><div class="tfloat" id="tfloat" aria-hidden="true"></div>
   <section class="title">
     <div class="center">
-      <div class="mascot" style="background-image:url(assets/ui/mascot.webp)" role="img" aria-label="붓 꼬리 부엉이 마스코트"></div>
+      <div class="mwrap">
+        <i class="mcl tr1" style="--m:url(${AU('assets/fx/circle_03.webp')});background:#ffe39a"></i>
+        <i class="mcl tr2" style="--m:url(${AU('assets/fx/magic_02.webp')});background:#c58cff"></i>
+        <i class="mcl tr3" style="--m:url(${AU('assets/fx/magic_01.webp')});background:#7fb0f0"></i>
+        <i class="mcl tr4" style="--m:url(${AU('assets/fx/light_01.webp')});background:#ffe39a"></i>
+        <div class="mascot" style="background-image:url(assets/ui/mascot.webp)" role="img" aria-label="붓 꼬리 부엉이 교장 선생님"></div>
+      </div>
     </div>
     <div class="panel join">
       <div class="logo"><small>8급 한자 50자</small>천자관<br>한자 마법학교</div>
@@ -165,6 +172,17 @@ function renderTitle() {
       <p style="margin:16px 0 0;text-align:right"><a href="teacher.html" style="color:var(--soft);font-size:14px">👩‍🏫 선생님 화면</a></p>
     </div>
   </section>`;
+  { // 떠오르는 한자들
+    const box = $('#tfloat'), cols = ['#ffe39a', '#c58cff', '#7fb0f0', '#5fd39b', '#ff9f6b'];
+    const iv = setInterval(() => {
+      if (!box || !box.isConnected) return clearInterval(iv);
+      if (document.hidden || box.childElementCount > 26) return;
+      const sp = document.createElement('span'); sp.textContent = ALL[(Math.random() * ALL.length) | 0];
+      const c = cols[(Math.random() * cols.length) | 0], sz = 18 + Math.random() * 34, dur = 7 + Math.random() * 6;
+      sp.style.cssText = `left:${Math.random() * 100}%;font-size:${sz}px;color:${c};text-shadow:0 0 12px ${c};animation-duration:${dur}s;opacity:${.35 + Math.random() * .5}`;
+      box.appendChild(sp); setTimeout(() => sp.remove(), dur * 1000);
+    }, 420);
+  }
   $('#joinForm').onsubmit = async e => {
     e.preventDefault();
     const code = $('#code').value.trim().toUpperCase(), number = parseInt($('#num').value, 10), nickname = $('#nick').value.trim();
