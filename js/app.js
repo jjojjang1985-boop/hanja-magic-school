@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12090928';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12090928';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12090928';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12090928';
+import { HANJA, TOWERS } from './data.js?v=12090940';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12090940';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12090940';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12090940';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -131,6 +131,7 @@ function applyGain(t, s, gained) {
   progress.best[k] = Math.max(base, gained);
   const before = tierOf(progress.xp); progress.xp += delta;
   if (tierOf(progress.xp) > before) progress.pendingRank = tierOf(progress.xp);
+  if (progress.hall && progress.xp > (progress.hall.xp || 0)) { progress.hall.xp = progress.xp; progress.hall.tier = TIERS[tierOf(progress.xp)].name; }
   return { delta, prev: had != null ? had : (prevStars > 0 ? null : 0), best: progress.best[k], first: had == null && prevStars === 0 };
 }
 async function showPendingRank() { if (progress.pendingRank == null) return; const k = progress.pendingRank; delete progress.pendingRank; save(); await rankUpCeremony(k); updateTop(); }
@@ -169,7 +170,7 @@ function renderTitle() {
     </div>
     <div class="panel join">
       <div class="logo"><small>8급 한자 50자</small>천자관<br>한자 마법학교</div>
-      <p class="muted">흩어진 한자 마법 카드 50장을 되찾아 천자관의 대마법사가 되어 보세요!</p>
+      <p class="muted">흩어진 한자 마법 카드 50장을 되찾아 결계의 수호자가 되어 보세요!</p>
       <form id="joinForm" autocomplete="off">
         <label for="code">반 코드 (선생님께 받아요)</label>
         <input id="code" maxlength="12" value="${esc(last.classCode || '')}" placeholder="예: 4BAN3" autocapitalize="characters">
@@ -246,7 +247,7 @@ function renderMap() {
     <div class="towers">${worldMap()}</div>
     <aside class="side">
       ${wizardPanel()}
-      <div class="panel rank hall"><h3>👑 역대 최고의 마법사</h3><ol id="hallList"><li class="muted" style="display:block">아직 최종 결전을 깬 마법사가 없어요. 첫 번째 대마법사가 되어 보세요!</li></ol></div>
+      <div class="panel rank hall"><h3>👑 역대 최고의 마법사</h3><ol id="hallList"><li class="muted" style="display:block">아직 최종 결전을 깬 마법사가 없어요. 첫 번째 결계의 수호자가 되어 보세요!</li></ol></div>
       <div class="panel rank"><h3>🏆 우리 반 마력 순위</h3><ol id="rankList"><li class="muted" style="display:block">${profile.classCode ? '불러오는 중…' : '혼자 연습 중이에요. 반 코드로 입학하면 순위가 보여요.'}</li></ol></div>
       <div class="panel"><h3 style="font-size:20px;margin-bottom:8px">🃏 마법 카드 도감</h3>
         <p class="muted" style="margin:0 0 10px">모은 카드 ${progress.cards.length}장 · 빛나는 카드 ${progress.shiny.length}장</p>
@@ -316,14 +317,14 @@ function worldMap(fresh = 0) {
     <div class="wlegend"><b>🛡️ ${full ? '결계 완전 복구!' : `학교 결계 ${n} / 7`}</b><small>${full ? '일곱 마법진이 이어져 천자관을 지켜요' : n === 7 ? '⚡ 먹구름이 결계를 짓누르고 있어요!' : nextT ? `다음 목표: ${esc(nextT.name)}` : ''}</small></div>
   </div>`;
 }
-// 대마법사 임명식: 내 마력에 맞는 지팡이를 든 주인공
+// 결계의 수호자 임명식: 내 마력에 맞는 지팡이를 든 주인공
 function crownCeremony() {
   return new Promise(res => {
     const k = tierOf(progress.xp), T = TIERS[k], h = progress.hall || { xp: progress.xp, clears: 1 };
     const d = document.createElement('div'); d.className = 'crown';
     d.innerHTML = `<div class="cwbg"></div><div class="cwrays"></div>
       <div class="cwhero" style="--g:${T.glow}"><div class="cwbody"></div><div class="cwwand" style="background-image:url(assets/ui/${T.img}.webp)"></div></div>
-      <div class="cwtext"><small>✨ 대마법사 임명식 ✨</small><b>천자관의 대마법사</b><em>${esc(profile.nickname)}</em>
+      <div class="cwtext"><small>✨ 결계의 수호자 임명식 ✨</small><b>결계의 수호자</b><em>${esc(profile.nickname)}</em>
         <p>${esc(T.name)} · ${esc(T.wand)}<br>마력 ${progress.xp.toLocaleString()}${h.clears > 1 ? ` · ${h.clears}번째 정복` : ''}</p>
         <button class="btn" type="button">명예의 전당에 이름을 새겨요 ▶</button></div>`;
     document.body.appendChild(d);
@@ -351,7 +352,7 @@ async function flyScene(host, k) {
   host.appendChild(f);
   const sz = Math.min(innerWidth, innerHeight) * .34;
   const mc = magicCircle(sz * .5, sz * 1.42, { parent: f, tier: k, flat: true, size: sz * 1.25, char: '★', runes: ALL.slice(0, 20) });
-  const cap = document.createElement('div'); cap.className = 'flycap'; cap.innerHTML = `<b>대마법사 ${esc(profile.nickname)}</b><small>한자 마법진을 타고 천자관의 하늘을 날아요!</small>`; host.appendChild(cap);
+  const cap = document.createElement('div'); cap.className = 'flycap'; cap.innerHTML = `<b>결계의 수호자 ${esc(profile.nickname)}</b><small>한자 마법진을 타고 천자관의 하늘을 날아요!</small>`; host.appendChild(cap);
   play('circle'); play('powerup', { vol: .6, when: .3 }); play('sparkle', { vol: .6, when: .8 });
   const t0 = performance.now(), dur = 4200;
   await new Promise(done => {
@@ -449,10 +450,10 @@ function wizardPanel() {
     <div class="wizhead"><div class="wizwand" style="background-image:url(assets/ui/${T.img}.webp)"></div>
       <div><small>나의 마법사 등급</small><b>${esc(T.name)}</b><span>${esc(T.wand)}</span></div></div>
     <div class="xpbar"><i style="width:${pct}%"></i></div>
-    <p class="muted" style="margin:6px 0 10px;font-size:14px">${N ? `마력 ${(N.xp - progress.xp).toLocaleString()} 더 모으면 <b style="color:var(--gold2)">${esc(N.name)}</b> → <b>${esc(N.wand)}</b>!` : '최고 등급 달성! 무지개 마법을 마음껏 쓰세요 🌈'}</p>
+    <p class="muted" style="margin:6px 0 10px;font-size:14px">${N ? `마력 ${(N.xp - progress.xp).toLocaleString()} 더 모으면 <b style="color:var(--gold2)">${esc(N.name)}</b> → <b>${esc(N.wand)}</b>!` : '최고 등급 달성! 황금 용 마법을 마음껏 쓰세요 🐉'}</p>
     <div class="wandrow">${TIERS.map((w, i) => `<button class="wandslot${i <= k ? ' got' : ''}${i === k ? ' now' : ''}" data-wand="${i}" title="${esc(w.name)} · ${esc(w.wand)}"><i style="background-image:url(assets/ui/${w.img}.webp)"></i><small>${i <= k ? esc(w.name.replace(' 마법사', '')) : '🔒 ' + w.xp.toLocaleString()}</small></button>`).join('')}</div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">지팡이를 누르면 그 등급의 마법진을 볼 수 있어요.</p>
-    <p style="margin:8px 0 0;font-size:14px;color:var(--gold2)">${progress.towerCleared >= 8 ? '👑 천자관의 대마법사 칭호를 받았어요!' : (towerOpen(8) ? '👑 먹구름 탑에서 까막눈 마법사를 물리치면 「천자관의 대마법사」 칭호를 받아요.' : '👑 일곱 탑을 모두 되찾으면 마지막 비밀이 밝혀져요…')}</p>
+    <p style="margin:8px 0 0;font-size:14px;color:var(--gold2)">${progress.towerCleared >= 8 ? '🛡️ 「결계의 수호자」 칭호를 받았어요!' : (towerOpen(8) ? '🛡️ 먹구름 탑에서 까막눈 마법사를 물리치면 「결계의 수호자」 칭호를 받아요.' : '👑 일곱 탑을 모두 되찾으면 마지막 비밀이 밝혀져요…')}</p>
     <button class="btn ghost" id="introBtn" style="margin-top:10px;width:100%">📜 마법학교 이야기 다시 보기</button>
   </div>`;
 }
@@ -499,7 +500,7 @@ async function unlockSequence(n) {
     const g = $('#wbar'); $('#wmap').scrollIntoView({ behavior: 'smooth', block: 'center' }); await sleep(600);
     if (g) g.innerHTML = barrierSvg(9);
     play('rankup'); play('sparkle', { when: .4 });
-    cineBanner('👑 결계 완전 복구!', '천자관의 대마법사로 임명되었어요', 3200);
+    cineBanner('👑 결계 완전 복구!', '결계의 수호자로 임명되었어요', 3200);
     for (let k = 0; k < 8; k++) setTimeout(() => burst(Math.random() * innerWidth, Math.random() * innerHeight * .7, 80, PAL[3]), k * 220);
     await sleep(3200); document.body.classList.remove('cinema'); return;
   }
@@ -561,7 +562,7 @@ function drawHall() {
     const n = document.createElement('span'); n.className = 'n'; n.textContent = i < 3 ? ['👑', '🥈', '🥉'][i] : i + 1;
     const nm = document.createElement('span'); nm.className = 'hn';
     const b = document.createElement('b'); b.textContent = r.nickname;
-    const sm = document.createElement('small'); sm.textContent = `천자관의 대마법사 · ${r.hall.tier}${r.hall.clears > 1 ? ` · ${r.hall.clears}회 정복` : ''}`;
+    const sm = document.createElement('small'); sm.textContent = `🛡️ 결계의 수호자 · ${r.hall.tier}${r.hall.clears > 1 ? ` · ${r.hall.clears}회 정복` : ''}`;
     nm.append(b, sm);
     const x = document.createElement('span'); x.className = 'x'; x.textContent = (r.hall.xp || 0).toLocaleString();
     li.append(n, nm, x); ol.appendChild(li);

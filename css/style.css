@@ -363,6 +363,10 @@ body.imp-red main{filter:sepia(1) saturate(8) hue-rotate(-40deg) contrast(1.6)}
 .mcl.r5{inset:-14%;opacity:.8;animation:spin 12s linear infinite reverse}
 .mcl.r6{inset:-22%;animation:spin 5s linear infinite}
 .mcl.r7{inset:-10%;opacity:.7;animation:spin 1.6s linear infinite}
+.mcl.r8{inset:-30%;opacity:.9;animation:spin 14s linear infinite}
+.mcl.r9{inset:-40%;opacity:.22;animation:pulse50 1.8s ease-in-out infinite}
+svg.mcl.rune.big{inset:-18%;width:136%;height:136%;animation:spin 18s linear infinite;filter:drop-shadow(0 0 4px #ffd24a)}
+@keyframes pulse50{50%{opacity:.4;transform:scale(1.06)}}
 svg.mcl.rune{-webkit-mask:none;mask:none;inset:4%;width:92%;height:92%;animation:spin 10s linear infinite reverse;font-family:var(--han)}
 .mc .mcc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--han);font-weight:900;font-size:calc(var(--sz,1) * 30%);color:#fff;text-shadow:0 0 12px var(--g),0 0 30px var(--g);font-size:min(64px,30%)}
 .mc.dark{filter:drop-shadow(0 0 14px #ff3b3b)}
@@ -386,7 +390,7 @@ svg.mcl.rune{-webkit-mask:none;mask:none;inset:4%;width:92%;height:92%;animation
 .wizhead span{font-size:14px}
 .xpbar{height:12px;border-radius:6px;background:#0006;overflow:hidden;margin-top:10px;border:1px solid #ffffff22}
 .xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--g),#fff);box-shadow:0 0 10px var(--g)}
-.wandrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wandrow{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .wandslot{background:#0004;border:1px solid #ffffff1a;border-radius:12px;padding:4px 2px;color:var(--soft);cursor:pointer}
 .wandslot i{display:block;height:44px;background:center/contain no-repeat;filter:grayscale(1) brightness(.35)}
 .wandslot.got i{filter:none}

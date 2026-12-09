@@ -1,5 +1,5 @@
 // 마법 연출·효과음·이야기·마법사 등급
-import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12090928';
+import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12090940';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -56,6 +56,7 @@ export const TIERS = [
   { xp: 2800, name: '중급 마법사', wand: '초승달 지팡이', img: 'wand3', colors: ['#e6c8ff', '#c58cff', '#ffffff'], glow: '#c58cff', perk: '한자 룬 고리가 도는 마법진' },
   { xp: 5000, name: '상급 마법사', wand: '황금 붓 지팡이', img: 'wand4', colors: ['#fff2b8', '#ffd977', '#f2c14e', '#ffffff'], glow: '#ffd977', perk: '황금 마법진 + 번쩍이는 십자 별빛' },
   { xp: 7500, name: '수석 마법사', wand: '무지개 별 지팡이', img: 'wand5', colors: ['#ff6b6b', '#ffb36b', '#ffe39a', '#5fd39b', '#7fb0f0', '#c58cff', '#ffffff'], glow: '#ffffff', perk: '무지개 마법진 + 무지개 혜성' },
+  { xp: 9800, name: '대마법사', wand: '황금 용 지팡이', img: 'wand6', colors: ['#fff6d0', '#ffd24a', '#ffb020', '#9ff3ff', '#ffffff'], glow: '#ffd24a', perk: '한자 50자 룬이 도는 황금 마법진 + 황금 용 혜성' },
 ];
 export const tierOf = xp => { let k = 0; TIERS.forEach((t, i) => { if (xp >= t.xp) k = i; }); return k; };
 
@@ -68,6 +69,12 @@ function runeRing(chars, color) {
   const txt = (chars.join(' ') + ' ').repeat(Math.ceil(60 / Math.max(1, chars.length * 2)));
   return `<svg class="mcl rune" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rp" d="M100 100 m-78 0 a78 78 0 1 1 156 0 a78 78 0 1 1 -156 0"/></defs>
     <text fill="${color}" font-size="15" font-weight="900" letter-spacing="3"><textPath href="#rp">${esc(txt)}</textPath></text></svg>`;
+}
+// 대마법사: 8급 한자 50자가 모두 도는 바깥 룬 고리
+const ALL50 = '一二三四五六七八九十萬日月火水木金土山東西南北中父母兄弟寸女人學校敎室先生門韓國民王軍外大小長白靑年';
+function bigRuneRing(color) {
+  return `<svg class="mcl rune big" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="rp50" d="M100 100 m-92 0 a92 92 0 1 1 184 0 a92 92 0 1 1 -184 0"/></defs>
+    <text fill="${color}" font-size="11.2" font-weight="900" letter-spacing=".1"><textPath href="#rp50">${ALL50}</textPath></text></svg>`;
 }
 // x, y: 화면 좌표. 돌려준 요소를 out()으로 사라지게 해요.
 export function magicCircle(x, y, o = {}) {
@@ -82,6 +89,7 @@ export function magicCircle(x, y, o = {}) {
   if (tier >= 3 || o.dark) h += ring('magic_03', '#ffffff', 'r4');
   if (tier >= 3 && !o.dark) h += ring('circle_03', c[2] || c[0], 'r5');
   if (tier >= 4 && !o.dark) h += ring('circle_03', 'conic-gradient(#ff6b6b,#ffe39a,#5fd39b,#7fb0f0,#c58cff,#ff6b6b)', 'r6') + ring('twirl_02', '#ffffff', 'r7');
+  if (tier >= 5 && !o.dark) h += ring('magic_04', '#ffd24a', 'r8') + bigRuneRing('#fff2b0') + ring('light_03', '#ffd24a', 'r9');
   if (o.char) h += `<b class="mcc" style="font-size:${Math.round(size * .3)}px">${esc(o.char)}</b>`;
   d.innerHTML = h;
   if (o.parent) o.parent.insertBefore(d, o.parent.children[1] || null); else L().appendChild(d);
@@ -127,6 +135,7 @@ export async function castSpell({ from, to, tier = 0, power = 1, spell = '', cha
       const x = (1 - e) ** 2 * x0 + 2 * (1 - e) * e * cxm + e * e * x1, y = (1 - e) ** 2 * y0 + 2 * (1 - e) * e * cym + e * e * y1;
       spriteAt(x, y, { tex: head, color: c[(Math.random() * c.length) | 0], size: 70 + tier * 10 + power * 8, grow: -3, life: 10, rot: now / 120 });
       spriteAt(x, y, { tex: 'light_01', color: c[1], size: 90 + power * 10, grow: -5, life: 8, alpha: .6 });
+      if (tier >= 5) { spriteAt(x, y, { tex: 'flare_01', color: '#ffd24a', size: 150, grow: -4, life: 16, rot: now / 90 }); sparks(x, y, 4, ['#fff6d0', '#ffd24a', '#9ff3ff'], { speed: .9 }); }
       if (tier >= 4 || power >= 4) spriteAt(x, y, { tex: 'twirl_01', color: c[(k * 6 | 0) % c.length], size: 110, grow: 2, life: 14, rot: now / 60 });
       sparks(x, y, 3, ['#fff', ...c], { speed: .4 });
       if (k < 1) requestAnimationFrame(step); else res();
@@ -201,8 +210,8 @@ export const ENDING = [
   { img: 'ending', text: '까막눈 마법사의 지팡이가 똑 부러지자, 보랏빛 회오리가 거꾸로 돌기 시작했어요. 흩어졌던 카드 50장과 정령들이 반짝반짝 학교로 돌아왔어요!' },
   { img: 'ending', text: '일곱 결계탑의 마법진이 빛의 줄로 이어지며 결계가 되살아났어요! 먹구름 탑은 빛에 밀려 흔적도 없이 사라졌어요.' },
   { img: 'ending', who: '까막눈 마법사', face: 'boss8', text: '으아아… 내 까막눈 마법이! …사실 나도 한자를 읽고 싶었어. 아무도 가르쳐 주지 않아서 심술이 났던 거야.' },
-  { img: 'ending', who: '붓꼬리 교장 선생님', text: '부엉! 결계가 돌아오니 내 마력도 다시 차오르는구나. 고맙다, {name}! 그리고 까막눈 마법사, 이제부터 천자관에서 함께 배우면 되지. 부하 대장들도 모두 우리 학교 친구가 되었단다. {name}, 오늘부터 너는 천자관의 대마법사란다!' },
-  { img: 'ending', text: '이렇게 천자관 마법학교에 다시 한자의 빛이 가득해졌어요. 축하해요, 대마법사 {name}! 👑' },
+  { img: 'ending', who: '붓꼬리 교장 선생님', text: '부엉! 결계가 돌아오니 내 마력도 다시 차오르는구나. 고맙다, {name}! 그리고 까막눈 마법사, 이제부터 천자관에서 함께 배우면 되지. 부하 대장들도 모두 우리 학교 친구가 되었단다. {name}, 오늘부터 너는 천자관을 지키는 결계의 수호자란다!' },
+  { img: 'ending', text: '이렇게 천자관 마법학교에 다시 한자의 빛이 가득해졌어요. 축하해요, 결계의 수호자 {name}! 🛡️' },
 ];
 export const BOSS_WIN = {
   1: '으악, 졌다! 숫자 카드는 돌려줄게…', 2: '내가 졌어! 자연의 카드를 돌려줄게.', 3: '바람보다 빠르구나, 내가 졌어! 방향 카드를 가져가!',
