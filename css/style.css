@@ -650,3 +650,6 @@ svg.mcl.rune{-webkit-mask:none;mask:none;inset:4%;width:92%;height:92%;animation
 .lgprev{margin:2px 0 16px;color:#e8e0ff;font-size:16px}
 .lgbg{background:radial-gradient(circle at 50% 35%,#4a3308f5,#120a1ffc 70%)}
 .legend:not(.top) .lgbg{background:radial-gradient(circle at 50% 35%,#2e2258f5,#0b0a1ffc 70%)}
+.openbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 4px;padding:10px 14px;border-radius:12px;background:#ffe39a14;border:1px solid #ffe39a44}
+.openbox label{font-weight:800;color:var(--gold2)}
+.openbox select{font:inherit;padding:8px 12px;border-radius:10px;background:#1d1b3f;color:#fff;border:1px solid #ffffff44}

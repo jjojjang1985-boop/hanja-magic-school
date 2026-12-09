@@ -89,6 +89,9 @@ function watchClass() {
       <div class="ghead"><h3>📊 ${cur} 반 현황 <span class="muted">(실시간)</span></h3>
         <div class="row"><button class="btn ghost" id="sortBtn"></button><button class="btn" id="bigBtn">🏆 랭킹 크게 보기</button></div></div>
       <p class="muted">학생은 첫 화면에서 반 코드 <b style="color:var(--gold2);font-size:20px">${cur}</b>, 번호, 별명을 넣고 입학해요.</p>
+      <div class="openbox"><label for="openTo">🔒 학생이 갈 수 있는 곳</label>
+        <select id="openTo">${TOWERS.map(t => `<option value="${t.id}">${t.id}번째 탑 · ${t.name}까지</option>`).join('')}<option value="8">모두 열기 (최종 결전 포함)</option></select>
+        <span class="muted" id="openMsg">정한 탑까지만 열려요. 바꾸면 학생 화면에 바로 반영돼요.</span></div>
       <div class="stat" id="stat"></div>
       <h3 style="margin:16px 0 8px;font-size:18px">반 전체가 많이 틀린 한자</h3><div id="hard" class="wr"></div>
     </div>
@@ -96,6 +99,13 @@ function watchClass() {
       <th>순위</th><th>번호</th><th>별명</th><th>등급</th><th>마력</th><th>카드</th><th>탑 진도 (1~7탑)</th><th>많이 틀린 한자</th><th>최근</th><th></th>
     </tr></thead><tbody id="tb"></tbody></table></div></div>`;
   $('#bigBtn').onclick = openBig;
+  const cfg = classes.find(c => c.code === cur) || {}, sel = $('#openTo');
+  sel.value = String(cfg.openTo || 8);
+  sel.onchange = async () => {
+    const n = +sel.value;
+    try { await f.fs.updateDoc(f.fs.doc(f.db, 'classes', cur), { openTo: n }); cfg.openTo = n; $('#openMsg').textContent = n >= 8 ? '✅ 모든 탑과 최종 결전을 열었어요.' : `✅ ${n}번째 탑(${TOWERS[n - 1].name})까지 열었어요.`; }
+    catch (e) { $('#openMsg').textContent = '저장하지 못했어요: ' + (e.code || e.message); }
+  };
   const setSort = () => $('#sortBtn').textContent = sortBy === 'xp' ? '번호순으로 보기' : '마력순으로 보기';
   setSort(); $('#sortBtn').onclick = () => { sortBy = sortBy === 'xp' ? 'number' : 'xp'; setSort(); draw(); };
   const q = f.fs.collection(f.db, 'classes', cur, 'students');

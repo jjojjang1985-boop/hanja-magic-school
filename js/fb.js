@@ -115,4 +115,12 @@ export async function watchHall(code, cb) {
   return f.fs.onSnapshot(q, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn('[hanja] 명예의 전당 연결 실패', e));
 }
 
+// 반 설정(선생님이 연 탑 범위) 실시간으로 받기
+export async function watchClassCfg(code, cb) {
+  const f = await initFirebase();
+  if (!f || !code) return () => {};
+  await signInStudent();
+  return f.fs.onSnapshot(f.fs.doc(f.db, 'classes', code), snap => cb(snap.exists() ? snap.data() : {}), e => console.warn('[hanja] 반 설정 연결 실패', e));
+}
+
 export function myUid() { return fb && fb.auth.currentUser ? fb.auth.currentUser.uid : null; }
