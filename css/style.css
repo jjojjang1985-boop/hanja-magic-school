@@ -653,3 +653,4 @@ svg.mcl.rune{-webkit-mask:none;mask:none;inset:4%;width:92%;height:92%;animation
 .openbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 4px;padding:10px 14px;border-radius:12px;background:#ffe39a14;border:1px solid #ffe39a44}
 .openbox label{font-weight:800;color:var(--gold2)}
 .openbox select{font:inherit;padding:8px 12px;border-radius:10px;background:#1d1b3f;color:#fff;border:1px solid #ffffff44}
+a.btn{text-decoration:none}

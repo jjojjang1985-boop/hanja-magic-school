@@ -26,7 +26,8 @@ function renderLogin() {
     <div class="mascot" style="width:160px;background-image:url(assets/ui/mascot.webp)"></div>
     <h1 style="font-size:34px;margin:18px 0 6px;color:var(--gold2)">천자관 선생님 화면</h1>
     <p class="muted">구글 계정으로 들어와 반을 만들고, 학생들의 진도와 순위를 실시간으로 봐요.</p>
-    <button class="btn" id="g">Google로 로그인</button><p class="muted" id="e" style="color:var(--red)"></p></section>`;
+    <button class="btn" id="g">Google로 로그인</button><p class="muted" id="e" style="color:var(--red)"></p>
+    <p style="margin-top:14px"><a href="index.html" style="color:var(--soft)">← 학생 게임 화면으로 돌아가기</a></p></section>`;
   $('#g').onclick = async () => {
     try { await f.authMod.signInWithPopup(f.auth, new f.authMod.GoogleAuthProvider()); }
     catch (e) { $('#e').textContent = '로그인하지 못했어요: ' + (e.code || e.message); }
@@ -44,7 +45,7 @@ async function loadClasses() {
 function renderShell() {
   root.innerHTML = `
   <div class="ghead" style="margin:8px 0 16px"><h2 style="font-size:28px;color:var(--gold2)">🏫 천자관 선생님 화면</h2>
-    <div class="row"><span class="muted" id="who"></span><button class="btn ghost" id="out">로그아웃</button></div></div>
+    <div class="row"><a class="btn ghost" href="index.html">🏰 학생 게임 화면으로</a><span class="muted" id="who"></span><button class="btn ghost" id="out">로그아웃</button></div></div>
   <div class="panel" style="margin-bottom:16px">
     <h3 style="margin-bottom:10px">우리 반</h3>
     <div class="cls" id="cls"></div>
