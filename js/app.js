@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12090945';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12090945';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12090945';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12090945';
+import { HANJA, TOWERS } from './data.js?v=12100055';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12100055';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12100055';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12100055';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -1260,7 +1260,7 @@ function stageBoss(t, s) {
       cineBanner(`${T.name} 마법진이 다시 빛난다!`, `🛡️ 결계 ${n} / 7`, 2600);
       await sleep(2600); mc.out();
     }
-    if (BOSS_HINT[t]) { say.classList.add('hint'); say.textContent = BOSS_HINT[t]; play('page', { vol: .6 }); await sleep(t === 7 ? 3400 : 2800); }
+    if (BOSS_HINT[t]) { say.classList.add('hint'); say.innerHTML = `<small class="hintlab">🔎 단서 발견! 대장이 깜빡 말해 버렸어요</small>「${esc(BOSS_HINT[t])}」`; play('page', { vol: .6 }); await sleep(t === 7 ? 3400 : 2800); }
     const chest = document.createElement('div'); chest.className = 'chest'; chest.textContent = '🎁'; bf.appendChild(chest);
     await sleep(700); chest.classList.add('open'); chest.textContent = '✨'; play('coin'); play('powerup', { vol: .6 });
     const bonus = 50 + hearts * 30 + best * 5; gained += bonus; addXp(bonus, chest);

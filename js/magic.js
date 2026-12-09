@@ -1,5 +1,5 @@
 // 마법 연출·효과음·이야기·마법사 등급
-import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12090945';
+import { sparks, spriteBurst, spriteAt, gather, quake, punch, hitStop, impactFrame, shock } from './fx.js?v=12100055';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -191,13 +191,13 @@ export const FINAL = { id: 8, name: '먹구름 탑', g: '50자 전체', boss: '�
 TOWER_STORY[8] = { text: '까막눈 마법사가 세운 먹구름 탑. 결계를 완전히 되살리려면 까막눈 마법사를 물리쳐야 해요.', boss: '크크크… 결계 따위 다시 부숴 주마! 50자를 모두 기억하는 꼬마가 있을 리 없지!' };
 // 대장을 이긴 뒤 흘리는 단서 (복선)
 export const BOSS_HINT = {
-  1: '주인님이 알면 혼날 텐데… 까만 깃털 망토를 두른 무서운 분이야.',
+  1: '아차! 주인님 얘기는 하면 안 되는데… 까만 깃털 망토를 두른 무서운 분이야.',
   2: '주인님은 까마귀를 부리셔. 까악까악 소리가 들리면 조심해!',
   3: '그 회오리바람은 주인님의 보라색 지팡이에서 나왔어.',
   4: '사실 난 주인님이 무서워… 까마귀 깃털 망토만 보면 털이 곤두선다냥.',
   5: '주인님은 늘 중얼거리시지. 「모두 까막눈으로 만들어 주마…」',
   6: '주인님은 먹구름 너머에 계신다! 너 따위는 이길 수 없을 거다!',
-  7: '큰일이야… 부하 대장이 모두 졌다는 걸 알면, 주인님이 직접 오실 거야!',
+  7: '큰일이야… 우리 일곱이 모두 졌으니, 이제 주인님이 직접 오실 거야!',
 };
 export const REVEAL = [
   { img: 'reveal', text: '일곱 번째 카드를 되찾는 순간, 하늘이 새까맣게 변했어요. 까악! 까악! 까마귀 떼가 보랏빛 회오리를 타고 몰려왔어요.' },
