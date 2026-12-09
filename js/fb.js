@@ -100,7 +100,7 @@ export async function watchRanking(code, cb) {
   const f = await initFirebase();
   if (!f || !code) return () => {};
   await signInStudent();
-  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('xp', 'desc'), f.fs.limit(25));
+  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('xp', 'desc'), f.fs.limit(15));
   return f.fs.onSnapshot(q, snap => {
     cb(snap.docs.map(d => ({ id: d.id, ...d.data() })));
   }, e => console.warn('[hanja] 랭킹 연결 실패', e));
@@ -111,7 +111,7 @@ export async function watchHall(code, cb) {
   const f = await initFirebase();
   if (!f || !code) return () => {};
   await signInStudent();
-  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('hall.xp', 'desc'), f.fs.limit(15));
+  const q = f.fs.query(f.fs.collection(f.db, 'classes', code, 'students'), f.fs.orderBy('hall.xp', 'desc'), f.fs.limit(10));
   return f.fs.onSnapshot(q, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn('[hanja] 명예의 전당 연결 실패', e));
 }
 

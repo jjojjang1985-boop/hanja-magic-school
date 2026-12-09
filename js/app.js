@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12090922';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12090922';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12090922';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12090922';
+import { HANJA, TOWERS } from './data.js?v=12090928';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12090928';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12090928';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12090928';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -567,9 +567,14 @@ function drawHall() {
     li.append(n, nm, x); ol.appendChild(li);
   });
 }
+let lastSub = 0, subTimer = null;
 async function startRanking() {
   drawHall();
   if (!profile.classCode) return;
+  // 지도에 자주 들락날락해도 순위는 90초에 한 번만 새로 불러와요 (무료 사용량 아끼기). 그 사이엔 마지막 순위를 보여 줘요.
+  const wait = 90000 - (Date.now() - lastSub);
+  if (!unwatch && wait > 0 && rankRows.length) { drawRanking(); clearTimeout(subTimer); subTimer = setTimeout(() => { if ($('#wmap')) startRanking(); }, wait); return; }
+  lastSub = Date.now();
   if (!unwatchHall) unwatchHall = await watchHall(profile.classCode, rows => { hallRows = rows; drawHall(); });
   if (!unwatch) unwatch = await watchRanking(profile.classCode, rows => { rankRows = rows; drawRanking(); });
   drawRanking();
