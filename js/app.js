@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12100055';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12100055';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12100055';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12100055';
+import { HANJA, TOWERS } from './data.js?v=12161025';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12161025';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12161025';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12161025';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -1049,7 +1049,7 @@ function banner(field, text, cls, ms = 1300) {
 function stageBoss(t, s) {
   const T = TW(t), g = groupOf(t), words = wordsOf(t), FIN = t === 8;
   if (FIN) ['boss8b', 'boss8c'].forEach(n => { const im = new Image(); im.src = `assets/ui/${n}.webp`; });   // 변신 그림 미리 불러오기
-  const HPMAX = FIN ? 30 : 20, HMAX = FIN ? 5 : 3; let hp = HPMAX, hearts = HMAX, phase = 1, combo = 0, best = 0, gained = 0, alive = true, fever = 0, enraged = false, timer = null, raf = 0;
+  const HPMAX = FIN ? 50 : 20, HMAX = FIN ? 5 : 3; let hp = HPMAX, hearts = HMAX, phase = 1, combo = 0, best = 0, gained = 0, alive = true, fever = 0, enraged = false, timer = null, raf = 0;
   cleanup.push(() => { alive = false; clearTimeout(timer); cancelAnimationFrame(raf); document.querySelectorAll('.cine').forEach(x => x.remove()); });
   const weighted = () => { const pool = []; g.forEach(h => { const w = 1 + Math.min(4, progress.wrong[h.c] || 0); for (let k = 0; k < w; k++) pool.push(h); }); return pool[Math.floor(Math.random() * pool.length)]; };
   app.innerHTML = `<section class="game bossgame">${head(t, s, '<span class="hearts big" id="hearts">❤️❤️❤️</span>')}
@@ -1134,6 +1134,10 @@ function stageBoss(t, s) {
     const say = document.createElement('div'); say.className = 'bosssay villain'; say.textContent = lines[0]; bf.appendChild(say);
     await sleep(1600); say.remove(); dc.out();
     banner(bf, lines[1], 'rage', 1300); $('#phase').textContent = '🌩️ ' + lines[1]; await sleep(1200);
+    if (n === 3 && hearts < HMAX) {   // 마지막 단계: 교장 선생님이 하트 하나를 채워 줘요
+      hearts++; setHearts(); play('powerup', { vol: .7 });
+      banner(bf, '🦉 교장 선생님의 응원! 하트 +1', '', 1300); await sleep(1100);
+    }
   }
   let card = null;
   async function throwCard(Q) {
@@ -1193,7 +1197,7 @@ function stageBoss(t, s) {
     if (fever > 0) { dmg *= 2; fever--; label = label ? '피버 크리티컬!!' : '피버!'; }
     if (combo === 5 || (combo > 5 && combo % 5 === 0)) { fever = 5; banner(bf, '🌈 피버 타임!', 'fever', 1300); play('fever'); play('sparkle', { when: .2 }); flash('#ffffff', .7); }
     const power = dmg >= 4 ? 4 : dmg >= 2 ? 2 : 1, tier = tierOf(progress.xp);
-    if (FIN) dmg = Math.min(dmg, 2);   // 최종 결전은 최소 15문제는 풀도록
+    if (FIN) dmg = Math.min(dmg, 2);   // 최종 결전은 최소 25문제는 풀도록
     if (card) { const [cx, cy] = centerOf(card); card.getAnimations().forEach(a2 => a2.commitStyles && a2.commitStyles()); card.classList.add('shatter'); play('shatter', { vol: .7 }); shards(cx, cy, 22); const cc = card; card = null; setTimeout(() => cc.remove(), 500); }
     wand.classList.remove('cast'); void wand.offsetWidth; wand.classList.add('cast');
     const [wx, wy] = centerOf(wand), [bx, by] = centerOf(boss);
@@ -1212,7 +1216,7 @@ function stageBoss(t, s) {
     });
     if (!alive) return;
     const gx = 15 + Math.min(combo, 8) * 2 + (fast ? 5 : 0); gained += gx; addXp(gx, boss);
-    if (FIN) { const np = hp > 20 ? 1 : hp > 10 ? 2 : 3; if (np !== phase && hp > 0) { phase = np; await villainPhase(np); } }
+    if (FIN) { const np = hp > 33 ? 1 : hp > 16 ? 2 : 3; if (np !== phase && hp > 0) { phase = np; await villainPhase(np); } }
     else if (!enraged && hp <= HPMAX / 2 && hp > 0) { enraged = true; banner(bf, '😡 대장이 분노했다!', 'rage', 1400); play('roar', { vol: .7, rate: 1.1 }); shake(battle, 14); }
     const cb = $('#combo'); cb.textContent = `콤보 ${combo}${fever > 0 ? ' 🌈' : combo >= 3 ? ' 🔥' : ''}`; cb.classList.remove('pump'); void cb.offsetWidth; cb.classList.add('pump');
     setPhase();
