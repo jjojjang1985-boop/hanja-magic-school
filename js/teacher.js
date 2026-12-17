@@ -93,11 +93,13 @@ function watchClass() {
       <div class="openbox"><label for="openTo">🔒 학생이 갈 수 있는 곳</label>
         <select id="openTo">${TOWERS.map(t => `<option value="${t.id}">${t.id}번째 탑 · ${t.name}까지</option>`).join('')}<option value="8">모두 열기 (최종 결전 포함)</option></select>
         <span class="muted" id="openMsg">정한 탑까지만 열려요. 바꾸면 학생 화면에 바로 반영돼요.</span></div>
+      <div class="openbox"><label><input type="checkbox" id="examOpen"> 🎓 천자관 졸업 시험 열기</label>
+        <span class="muted" id="examMsg">켜면 학생 지도 화면에 '졸업 시험'(제115회 8급 기출문제)이 나타나요.</span></div>
       <div class="stat" id="stat"></div>
       <h3 style="margin:16px 0 8px;font-size:18px">반 전체가 많이 틀린 한자</h3><div id="hard" class="wr"></div>
     </div>
     <div class="panel"><div class="scroll"><table><thead><tr>
-      <th>순위</th><th>번호</th><th>별명</th><th>등급</th><th>마력</th><th>카드</th><th>탑 진도 (1~7탑)</th><th>많이 틀린 한자</th><th>최근</th><th></th>
+      <th>순위</th><th>번호</th><th>별명</th><th>등급</th><th>마력</th><th>카드</th><th>탑 진도 (1~7탑)</th><th>졸업 시험</th><th>많이 틀린 한자</th><th>최근</th><th></th>
     </tr></thead><tbody id="tb"></tbody></table></div></div>`;
   $('#bigBtn').onclick = openBig;
   const cfg = classes.find(c => c.code === cur) || {}, sel = $('#openTo');
@@ -106,6 +108,11 @@ function watchClass() {
     const n = +sel.value;
     try { await f.fs.updateDoc(f.fs.doc(f.db, 'classes', cur), { openTo: n }); cfg.openTo = n; $('#openMsg').textContent = n >= 8 ? '✅ 모든 탑과 최종 결전을 열었어요.' : `✅ ${n}번째 탑(${TOWERS[n - 1].name})까지 열었어요.`; }
     catch (e) { $('#openMsg').textContent = '저장하지 못했어요: ' + (e.code || e.message); }
+  };
+  const ex = $('#examOpen'); ex.checked = !!cfg.examOpen;
+  ex.onchange = async () => {
+    try { await f.fs.updateDoc(f.fs.doc(f.db, 'classes', cur), { examOpen: ex.checked }); cfg.examOpen = ex.checked; $('#examMsg').textContent = ex.checked ? '✅ 졸업 시험을 열었어요. 학생 화면에 바로 나타나요.' : '✅ 졸업 시험을 닫았어요.'; }
+    catch (e) { ex.checked = !ex.checked; $('#examMsg').textContent = '저장하지 못했어요: ' + (e.code || e.message); }
   };
   const setSort = () => $('#sortBtn').textContent = sortBy === 'xp' ? '번호순으로 보기' : '마력순으로 보기';
   setSort(); $('#sortBtn').onclick = () => { sortBy = sortBy === 'xp' ? 'number' : 'xp'; setSort(); draw(); };
@@ -153,6 +160,12 @@ function draw() {
       i.title = `${t.name}: ${done}/6단계`; box.append(i);
     });
     tw.append(box); tr.append(tw);
+    const et = el('td'), e1 = (r.exam || {})['115'];
+    if (e1) {
+      et.append(el('b', e1.pass ? 'pass' : 'fail', `${e1.pass ? '🎓 ' : ''}${e1.best}점`), el('small', 'muted', ` 최근 ${e1.last} · ${e1.tries}회`));
+      if ((e1.wrong || []).length) { const w = el('div', 'exw', '틀림: ' + e1.wrong.join(', ')); w.title = '가장 최근 시험에서 틀린 문항 번호'; et.append(w); }
+    } else et.append(el('span', 'muted', '-'));
+    tr.append(et);
     const wr = el('td', 'wr');
     Object.entries(r.wrong || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).forEach(([c]) => wr.append(el('span', 'hz', c)));
     tr.append(wr, el('td', 'muted', ago(r.updatedAt)));

@@ -82,6 +82,14 @@ async function flush() {
     clears: Math.max(1, Math.min(99, progress.hall.clears || 1)),
     at: Math.round(progress.hall.at || 0),
   };
+  if (progress.exam) {   // 졸업 시험 결과 (회차별)
+    data.exam = {};
+    for (const [k, e] of Object.entries(progress.exam).slice(0, 10)) {
+      if (!e || !/^\d{1,4}$/.test(k)) continue;
+      data.exam[k] = { best: Math.max(0, Math.min(50, e.best | 0)), last: Math.max(0, Math.min(50, e.last | 0)), tries: Math.max(1, Math.min(999, e.tries | 0)),
+        pass: !!e.pass, at: Math.round(e.at || 0), wrong: (e.wrong || []).map(n => n | 0).filter(n => n >= 1 && n <= 50).slice(0, 50) };
+    }
+  }
   const json = JSON.stringify(data);
   if (json === lastJson) return;
   lastJson = json;

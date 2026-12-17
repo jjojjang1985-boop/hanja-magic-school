@@ -658,3 +658,14 @@ svg.mcl.rune{-webkit-mask:none;mask:none;inset:4%;width:92%;height:92%;animation
 .openbox label{font-weight:800;color:var(--gold2)}
 .openbox select{font:inherit;padding:8px 12px;border-radius:10px;background:#1d1b3f;color:#fff;border:1px solid #ffffff44}
 a.btn{text-decoration:none}
+
+/* 천자관 졸업 시험 */
+.exampanel{border:1px solid #ffe39a66;background:linear-gradient(160deg,#ffe39a1a,#ffffff08)}
+.exampanel h3{margin:0 0 6px}
+.exrow{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.exrow b{display:block;font-size:15px}.exrow small{display:block;color:var(--soft);font-size:13px}
+.exrow .btn{flex:none;padding:8px 14px;font-size:16px}
+.examov{position:fixed;inset:0;z-index:120;background:#12102a;display:flex;flex-direction:column}
+.examov iframe{flex:1;border:0;width:100%;background:#efe7d3}
+.exclose{position:absolute;top:10px;right:12px;z-index:2;background:#27306bdd;color:#fff;border-radius:99px;padding:6px 14px;font-family:var(--fun);font-size:16px}
+td .pass{color:#5fd39b}td .fail{color:#ff9f9f}td .exw{font-size:12px;color:var(--soft);max-width:160px}

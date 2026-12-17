@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12161025';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12161025';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12161025';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12161025';
+import { HANJA, TOWERS } from './data.js?v=12180010';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12180010';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12180010';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12180010';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -31,6 +31,9 @@ const STAGES = [
   { n: 5, name: '부하 대장 대결', icon: '🐉', how: '탑을 차지한 부하 대장과 주문 대결! 맞히면 마법 공격, 틀리면 하트가 줄어요.' },
 ];
 const rankName = xp => TIERS[tierOf(xp)].name;
+// 졸업 시험(실제 한자능력검정시험 기출문제)
+const EXAMS = [{ id: '115', name: '제115회 8급 기출문제', url: 'exam/115.html' }];
+const examPassed = ex => !!ex && Object.values(ex).some(e => e && e.pass);
 
 /* ---------- 상태 ---------- */
 let profile = store.get('profile', null);
@@ -143,7 +146,7 @@ function updateTop() {
   const bar = $('#topbar');
   bar.hidden = !profile;
   if (!profile) return;
-  $('#meName').innerHTML = `<i class="mywand" style="background-image:url(assets/ui/${TIERS[tierOf(progress.xp)].img}.webp)"></i>${progress.towerCleared >= 8 ? '👑 ' : ''}${esc(profile.nickname)}`;
+  $('#meName').innerHTML = `<i class="mywand" style="background-image:url(assets/ui/${TIERS[tierOf(progress.xp)].img}.webp)"></i>${progress.towerCleared >= 8 ? '👑 ' : ''}${examPassed(progress.exam) ? '🎓 ' : ''}${esc(profile.nickname)}`;
   $('#meRank').textContent = `${rankName(progress.xp)} · 카드 ${progress.cards.length}/50`;
   $('#xpVal').textContent = progress.xp.toLocaleString();
   $('#soundBtn').textContent = soundOn ? '🔊' : '🔇';
@@ -222,8 +225,12 @@ let unwatchCfg = null;
 async function startClassCfg() {   // 선생님 설정은 문서 하나라 늘 연결해 둬요 (바뀔 때만 읽음)
   if (unwatchCfg || !profile || !profile.classCode) return;
   unwatchCfg = await watchClassCfg(profile.classCode, d => {
-    const before = classCfg.openTo; classCfg = d || {};
-    if (before !== classCfg.openTo && $('#wmap')) { renderMap(); if (before && classCfg.openTo > before) toast('🔓 선생님이 새 탑을 열어 주셨어요!', 3000); }
+    const before = classCfg.openTo, exBefore = !!classCfg.examOpen; classCfg = d || {};
+    if ((before !== classCfg.openTo || exBefore !== !!classCfg.examOpen) && $('#wmap')) {
+      renderMap();
+      if (before && classCfg.openTo > before) toast('🔓 선생님이 새 탑을 열어 주셨어요!', 3000);
+      else if (!exBefore && classCfg.examOpen) toast('🎓 선생님이 천자관 졸업 시험을 열어 주셨어요!', 3200);
+    }
   });
 }
 async function enterGame() {
@@ -247,6 +254,7 @@ function renderMap() {
     <div class="towers">${worldMap()}</div>
     <aside class="side">
       ${wizardPanel()}
+      ${examPanel()}
       <div class="panel rank hall"><h3>👑 역대 최고의 마법사</h3><ol id="hallList"><li class="muted" style="display:block">아직 최종 결전을 깬 마법사가 없어요. 첫 번째 결계의 수호자가 되어 보세요!</li></ol></div>
       <div class="panel rank"><h3>🏆 우리 반 마력 순위</h3><ol id="rankList"><li class="muted" style="display:block">${profile.classCode ? '불러오는 중…' : '혼자 연습 중이에요. 반 코드로 입학하면 순위가 보여요.'}</li></ol></div>
       <div class="panel"><h3 style="font-size:20px;margin-bottom:8px">🃏 마법 카드 도감</h3>
@@ -258,6 +266,7 @@ function renderMap() {
   app.querySelectorAll('.wnode[data-node]').forEach(b => b.onclick = () => { if (b.classList.contains('locked')) { toast(teacherLocked(+b.dataset.node) ? '🔒 선생님이 아직 열지 않은 탑이에요! 조금만 기다려 주세요.' : '앞의 탑을 먼저 되찾아야 열려요! 🔒'); return; } towerSheet(+b.dataset.node); });
   $('#wschool').onclick = () => storyPlayer(PROLOGUE, { name: profile.nickname, finalBtn: '지도로 ▶' });
   $('#deckBtn').onclick = renderDeck;
+  app.querySelectorAll('[data-exam]').forEach(b => b.onclick = () => openExam(b.dataset.exam));
   app.querySelectorAll('[data-tale]').forEach(b => b.onclick = e => { e.stopPropagation(); towerIntro(+b.dataset.tale); });
   app.querySelectorAll('[data-wand]').forEach(b => b.onclick = () => previewCircle(+b.dataset.wand));
   if ($('#endingBtn')) $('#endingBtn').onclick = () => storyPlayer(ENDING, { name: profile.nickname, finalBtn: '지도로 ▶', music: 'ending' });
@@ -580,6 +589,49 @@ async function startRanking() {
   if (!unwatch) unwatch = await watchRanking(profile.classCode, rows => { rankRows = rows; drawRanking(); });
   drawRanking();
 }
+/* ---------- 천자관 졸업 시험 ---------- */
+const examOpen = () => !profile.classCode || !!classCfg.examOpen;
+function examPanel() {
+  if (!examOpen()) return '';
+  const ex = progress.exam || {};
+  return `<div class="panel exampanel"><h3>🎓 천자관 졸업 시험</h3>
+    <p class="muted" style="margin:0 0 10px;font-size:14px">진짜 한자능력검정시험 8급 문제예요. 50문제 중 35문제를 맞히면 합격!</p>
+    ${EXAMS.map(e => { const r = ex[e.id]; return `<div class="exrow"><div><b>${esc(e.name)}</b>
+      <small>${r ? `${r.pass ? '🎓 합격' : '불합격'} · 최고 ${r.best}점 · 최근 ${r.last}점 · ${r.tries}번 봤어요` : '아직 안 봤어요'}</small></div>
+      <button class="btn" data-exam="${e.id}">${r ? '다시 보기' : '시험 보기'}</button></div>`; }).join('')}
+  </div>`;
+}
+async function openExam(id) {
+  const E = EXAMS.find(e => e.id === id); if (!E || !examOpen()) return;
+  stopBgm(300);
+  await storyPlayer([
+    { img: 'story3', who: '붓꼬리 교장 선생님', text: '{name}, 잘 왔구나. 진짜 한자 마법사라면 바깥 세상의 한자 시험도 거뜬히 통과해야지! 이건 실제 한자능력검정시험 8급 문제란다.' },
+    { img: 'story3', who: '붓꼬리 교장 선생님', text: '모두 50문제, 35문제 이상 맞히면 합격이야. 시간은 50분! 다 풀면 꼭 「답안 제출」을 누르렴. 틀린 문제와 정답은 제출한 뒤에 볼 수 있단다. 침착하게, 화이팅!' },
+  ], { name: profile.nickname, finalBtn: '시험 시작 ✏️' });
+  const ov = document.createElement('div'); ov.className = 'examov';
+  const qs = new URLSearchParams({ embed: '1', name: profile.nickname, num: profile.number || '' });
+  ov.innerHTML = `<button class="exclose" type="button" aria-label="시험 닫기">✕ 나가기</button><iframe src="${E.url}?${qs}" title="${esc(E.name)}"></iframe>`;
+  document.body.appendChild(ov);
+  let graded = false;
+  const close = () => { removeEventListener('message', onMsg); ov.remove(); renderMap(); };
+  const onMsg = ev => {
+    if (ev.origin !== location.origin || !ev.data || ev.data.app !== 'hms-exam') return;
+    if (ev.data.type === 'result' && !graded) {
+      graded = true;
+      const sc = Math.max(0, Math.min(50, ev.data.score | 0)), wrong = (ev.data.wrong || []).filter(n => n >= 1 && n <= 50).slice(0, 50);
+      progress.exam = progress.exam || {};
+      const old = progress.exam[id], firstPass = sc >= 35 && !(old && old.pass);
+      progress.exam[id] = { best: Math.max(sc, old ? old.best : 0), last: sc, tries: (old ? old.tries : 0) + 1, pass: sc >= 35 || !!(old && old.pass), at: Date.now(), wrong };
+      save(); flushNow();
+      if (firstPass) { play('rankup'); toast('🎓 졸업 시험 합격! 이름 옆에 졸업 배지가 붙었어요.', 3500); }
+    }
+    if (ev.data.type === 'close') close();
+  };
+  addEventListener('message', onMsg);
+  ov.querySelector('.exclose').onclick = () => {
+    if (graded || confirm('시험을 그만둘까요? 지금까지 푼 답은 저장되지 않아요.')) close();
+  };
+}
 function drawRanking() {
   const ol = $('#rankList'); if (!ol || !rankRows.length) return;
   const uid = myUid();
@@ -587,7 +639,7 @@ function drawRanking() {
   rankRows.forEach((r, i) => {
     const li = document.createElement('li'); if (r.id === uid) li.className = 'me';
     const n = document.createElement('span'); n.className = 'n'; n.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1;
-    const nm = document.createElement('span'); nm.textContent = `${r.nickname} (${r.number}번)`;
+    const nm = document.createElement('span'); nm.textContent = `${examPassed(r.exam) ? '🎓 ' : ''}${r.nickname} (${r.number}번)`;
     const x = document.createElement('span'); x.className = 'x'; x.textContent = (r.xp || 0).toLocaleString();
     li.append(n, nm, x); ol.appendChild(li);
   });

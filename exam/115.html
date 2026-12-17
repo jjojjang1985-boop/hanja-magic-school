@@ -154,6 +154,9 @@ const A = {
 const SEC_NAME = { s1: '독음 쓰기', s2: '훈음 → 한자', s3: '낱말 → 한자', s4: '훈음 쓰기', s5: '훈 고르기', s6: '음 고르기', s7: '필순' };
 
 const $ = s => document.querySelector(s);
+// 천자관 게임 안에서 열렸는지 (게임이 번호·별명을 넘겨줘요)
+const P = new URLSearchParams(location.search), EMBED = P.get('embed') === '1' && parent !== window;
+const tell = msg => { if (EMBED) parent.postMessage({ app: 'hms-exam', exam: '115', ...msg }, location.origin); };
 const ans = {};
 const norm = s => String(s || '').replace(/\s+/g, '').trim();
 
@@ -244,7 +247,11 @@ function grade(timeUp) {
     <p class="muted">${pass ? '35문항 이상 맞혀서 합격 기준을 넘었어요.' : `합격까지 ${35 - score}문항 더 맞히면 돼요. 틀린 문제를 다시 확인해 보세요.`}</p>
     <div class="secscore">${SECTIONS.map(s => `<div>${SEC_NAME[s.id]} (${s.range[0]}-${s.range[1]})<br><b>${per[s.id][0]} / ${per[s.id][1]}</b></div>`).join('')}</div>
     <p class="muted">아래 문제지에서 <b style="color:var(--ok)">초록색</b>은 맞힌 문제, <b style="color:var(--bad)">빨간색</b>은 틀린 문제예요.</p>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn ghost" onclick="location.reload()">🔁 다시 풀기</button><button class="btn ghost" onclick="print()">🖨️ 결과 인쇄</button></div>`;
+    <p class="muted">${EMBED ? '이 점수는 천자관 기록에 저장되었어요. ' : ''}아래로 내려서 틀린 문제와 정답을 꼭 확인해 보세요! 👇</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">${EMBED ? '<button class="btn" id="backBtn">🏰 천자관으로 돌아가기</button>' : ''}<button class="btn ghost" onclick="location.reload()">🔁 다시 풀기</button>${EMBED ? '' : '<button class="btn ghost" onclick="print()">🖨️ 결과 인쇄</button>'}</div>`;
+  if (EMBED) $('#backBtn').onclick = () => tell({ type: 'close' });
+  const wrong = []; for (let n = 1; n <= 50; n++) if (!isRight(n)) wrong.push(n);
+  tell({ type: 'result', score, wrong });
   r.classList.remove('hidden');
   $('#paper').parentNode.insertBefore(r, $('#paper'));
   scrollTo({ top: 0, behavior: 'smooth' });
@@ -252,6 +259,11 @@ function grade(timeUp) {
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 build();
+if (EMBED) {   // 게임에서 넘겨준 번호·별명을 미리 채워요
+  $('#name').value = (P.get('name') || '').slice(0, 10); $('#num').value = P.get('num') || '';
+  $('#name').readOnly = $('#num').readOnly = true;
+  document.querySelector('#cover h1').insertAdjacentHTML('beforebegin', '<p style="margin:0 0 6px;font-family:var(--fun);color:var(--gold);font-size:20px">🎓 천자관 졸업 시험</p>');
+}
 $('#startBtn').onclick = start;
 $('#name').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
 $('#submitBtn').onclick = ask;
