@@ -1,8 +1,8 @@
 // 천자관 한자 마법학교 — 학생용 게임
-import { HANJA, TOWERS } from './data.js?v=12180010';
-import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12180010';
-import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12180010';
-import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12180010';
+import { HANJA, TOWERS } from './data.js?v=12181015';
+import { burst, sparkle, sparks, shards, gather, shock, slash, speedLines, bolt, quake, punch, hitStop, impactFrame, spriteBurst, spriteAt } from './fx.js?v=12181015';
+import { TIERS, tierOf, play, setSoundGetter, castSpell, darkCircle, darkHit, magicCircle, chantText, storyPlayer, PROLOGUE, TOWER_STORY, BOSS_WIN, stopBgm, playBgm, BOSS_HINT, REVEAL, ENDING, FINAL, rankUpCeremony, previewCircle } from './magic.js?v=12181015';
+import { classExists, saveStudent, flushNow, watchRanking, watchHall, watchClassCfg, myUid, signInStudent } from './fb.js?v=12181015';
 
 /* ---------- 기본 도구 ---------- */
 const $ = s => document.querySelector(s);
@@ -34,6 +34,8 @@ const rankName = xp => TIERS[tierOf(xp)].name;
 // 졸업 시험(실제 한자능력검정시험 기출문제)
 const EXAMS = [{ id: '115', name: '제115회 8급 기출문제', url: 'exam/115.html' }];
 const examPassed = ex => !!ex && Object.values(ex).some(e => e && e.pass);
+const examPerfect = ex => !!ex && Object.values(ex).some(e => e && e.best >= 50);
+const examBadge = ex => examPerfect(ex) ? '💯 ' : examPassed(ex) ? '🎓 ' : '';
 
 /* ---------- 상태 ---------- */
 let profile = store.get('profile', null);
@@ -146,7 +148,7 @@ function updateTop() {
   const bar = $('#topbar');
   bar.hidden = !profile;
   if (!profile) return;
-  $('#meName').innerHTML = `<i class="mywand" style="background-image:url(assets/ui/${TIERS[tierOf(progress.xp)].img}.webp)"></i>${progress.towerCleared >= 8 ? '👑 ' : ''}${examPassed(progress.exam) ? '🎓 ' : ''}${esc(profile.nickname)}`;
+  $('#meName').innerHTML = `<i class="mywand" style="background-image:url(assets/ui/${TIERS[tierOf(progress.xp)].img}.webp)"></i>${progress.towerCleared >= 8 ? '👑 ' : ''}${examBadge(progress.exam)}${esc(profile.nickname)}`;
   $('#meRank').textContent = `${rankName(progress.xp)} · 카드 ${progress.cards.length}/50`;
   $('#xpVal').textContent = progress.xp.toLocaleString();
   $('#soundBtn').textContent = soundOn ? '🔊' : '🔇';
@@ -463,6 +465,7 @@ function wizardPanel() {
     <div class="wandrow">${TIERS.map((w, i) => `<button class="wandslot${i <= k ? ' got' : ''}${i === k ? ' now' : ''}" data-wand="${i}" title="${esc(w.name)} · ${esc(w.wand)}"><i style="background-image:url(assets/ui/${w.img}.webp)"></i><small>${i <= k ? esc(w.name.replace(' 마법사', '')) : '🔒 ' + w.xp.toLocaleString()}</small></button>`).join('')}</div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">지팡이를 누르면 그 등급의 마법진을 볼 수 있어요.</p>
     <p style="margin:8px 0 0;font-size:14px;color:var(--gold2)">${progress.towerCleared >= 8 ? '🛡️ 「결계의 수호자」 칭호를 받았어요!' : (towerOpen(8) ? '🛡️ 먹구름 탑에서 까막눈 마법사를 물리치면 「결계의 수호자」 칭호를 받아요.' : '👑 일곱 탑을 모두 되찾으면 마지막 비밀이 밝혀져요…')}</p>
+    ${examPerfect(progress.exam) ? '<p class="toptitle">🏅 천자관 수석 졸업생</p>' : ''}
     <button class="btn ghost" id="introBtn" style="margin-top:10px;width:100%">📜 마법학교 이야기 다시 보기</button>
   </div>`;
 }
@@ -597,7 +600,7 @@ function examPanel() {
   return `<div class="panel exampanel"><h3>🎓 천자관 졸업 시험</h3>
     <p class="muted" style="margin:0 0 10px;font-size:14px">진짜 한자능력검정시험 8급 문제예요. 50문제 중 35문제를 맞히면 합격!</p>
     ${EXAMS.map(e => { const r = ex[e.id]; return `<div class="exrow"><div><b>${esc(e.name)}</b>
-      <small>${r ? `${r.pass ? '🎓 합격' : '불합격'} · 최고 ${r.best}점 · 최근 ${r.last}점 · ${r.tries}번 봤어요` : '아직 안 봤어요'}</small></div>
+      <small>${r ? `${r.best >= 50 ? '💯 만점' : r.pass ? '🎓 합격' : '불합격'} · 최고 ${r.best}점 · 최근 ${r.last}점 · ${r.tries}번 봤어요` : '아직 안 봤어요'}</small></div>
       <button class="btn" data-exam="${e.id}">${r ? '다시 보기' : '시험 보기'}</button></div>`; }).join('')}
   </div>`;
 }
@@ -620,10 +623,11 @@ async function openExam(id) {
       graded = true;
       const sc = Math.max(0, Math.min(50, ev.data.score | 0)), wrong = (ev.data.wrong || []).filter(n => n >= 1 && n <= 50).slice(0, 50);
       progress.exam = progress.exam || {};
-      const old = progress.exam[id], firstPass = sc >= 35 && !(old && old.pass);
+      const old = progress.exam[id], firstPass = sc >= 35 && !(old && old.pass), firstPerfect = sc >= 50 && !(old && old.best >= 50);
       progress.exam[id] = { best: Math.max(sc, old ? old.best : 0), last: sc, tries: (old ? old.tries : 0) + 1, pass: sc >= 35 || !!(old && old.pass), at: Date.now(), wrong };
       save(); flushNow();
-      if (firstPass) { play('rankup'); toast('🎓 졸업 시험 합격! 이름 옆에 졸업 배지가 붙었어요.', 3500); }
+      if (firstPerfect) { play('rankup'); toast('🏅 만점! 「천자관 수석 졸업생」 칭호와 💯 배지를 받았어요!', 4500); }
+      else if (firstPass) { play('rankup'); toast('🎓 졸업 시험 합격! 이름 옆에 졸업 배지가 붙었어요.', 3500); }
     }
     if (ev.data.type === 'close') close();
   };
@@ -639,7 +643,7 @@ function drawRanking() {
   rankRows.forEach((r, i) => {
     const li = document.createElement('li'); if (r.id === uid) li.className = 'me';
     const n = document.createElement('span'); n.className = 'n'; n.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1;
-    const nm = document.createElement('span'); nm.textContent = `${examPassed(r.exam) ? '🎓 ' : ''}${r.nickname} (${r.number}번)`;
+    const nm = document.createElement('span'); nm.textContent = `${examBadge(r.exam)}${r.nickname} (${r.number}번)`;
     const x = document.createElement('span'); x.className = 'x'; x.textContent = (r.xp || 0).toLocaleString();
     li.append(n, nm, x); ol.appendChild(li);
   });

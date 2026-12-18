@@ -162,7 +162,7 @@ function draw() {
     tw.append(box); tr.append(tw);
     const et = el('td'), e1 = (r.exam || {})['115'];
     if (e1) {
-      et.append(el('b', e1.pass ? 'pass' : 'fail', `${e1.pass ? '🎓 ' : ''}${e1.best}점`), el('small', 'muted', ` 최근 ${e1.last} · ${e1.tries}회`));
+      et.append(el('b', e1.pass ? 'pass' : 'fail', `${e1.best >= 50 ? '💯 ' : e1.pass ? '🎓 ' : ''}${e1.best}점${e1.best >= 50 ? ' 수석 졸업' : ''}`), el('small', 'muted', ` 최근 ${e1.last} · ${e1.tries}회`));
       if ((e1.wrong || []).length) { const w = el('div', 'exw', '틀림: ' + e1.wrong.join(', ')); w.title = '가장 최근 시험에서 틀린 문항 번호'; et.append(w); }
     } else et.append(el('span', 'muted', '-'));
     tr.append(et);

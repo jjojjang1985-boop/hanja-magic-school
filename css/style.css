@@ -669,3 +669,5 @@ a.btn{text-decoration:none}
 .examov iframe{flex:1;border:0;width:100%;background:#efe7d3}
 .exclose{position:absolute;top:10px;right:12px;z-index:2;background:#27306bdd;color:#fff;border-radius:99px;padding:6px 14px;font-family:var(--fun);font-size:16px}
 td .pass{color:#5fd39b}td .fail{color:#ff9f9f}td .exw{font-size:12px;color:var(--soft);max-width:160px}
+.toptitle{margin:10px 0 0;padding:8px 10px;border-radius:12px;text-align:center;font-family:var(--fun);font-size:18px;color:#4a2c00;background:linear-gradient(90deg,#e8a91c,#fff0a8,#e8a91c);background-size:200% 100%;animation:shineTitle 3s linear infinite;box-shadow:0 0 14px #ffd24a88}
+@keyframes shineTitle{to{background-position:-200% 0}}
